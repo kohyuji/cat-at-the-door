@@ -344,7 +344,7 @@ var Game = (function () {
           if (UI.busy()) return;
           if (H.room !== 'living') { G.guide = { x: 585, y: 40, dir: 'down' }; return; }
           G.guide = null;
-          if (!G.drag && !G.hand) G.hand = { shake: true, x: P.toy.x, y: P.toy.y - 30, period: 2.4, t0: G.t, firstPlay: true };
+          if (!G.drag && !G.hand) G.hand = { shake: true, x: P.toy.x, y: P.toy.y - 12, period: 2.4, t0: G.t, firstPlay: true };
         }, 150);
       });
       await Engine.until(function () { return !G.acting; });
@@ -414,6 +414,7 @@ var Game = (function () {
     var lonely = s.today.hearts.filter(function (h) { return h.key === 'alone' || h.key === 'aloneTower'; })[0];
     if (!s.hidden && !H.greeted) await say([narr(Story.catLine(lonely && lonely.key === 'aloneTower' ? 'towerWatch' : 'waited', s.cat))]);
     if (lonely && lonely.key === 'alone' && !s.locked && !H.greeted) await say([me(Story.catLine('alone', s.cat))]);
+    await deliveryBeats(false);
     await moneyBeats();
     await Town.homeBeats('phone');
     await Mom.homeBeats();
@@ -435,6 +436,14 @@ var Game = (function () {
     await cleanIntro();
     await Home.noticeNeeds();
   }
+  // 쇼핑 앱에서 주문한 물건: 다음 날 와 있다 (퇴근하면 현관 앞에, 쉬는 날은 아침에 벨이 울린다)
+  async function deliveryBeats(bell) {
+    var s = G.s, got = Life.deliveries(s); if (!got.length) return;
+    var T = Story.STORE_GOT, lines = [narr(bell ? T.bell : T.door)];
+    if (bell) UI.sfx('bell');
+    got.forEach(function (k) { if (T[k]) T[k](s).forEach(function (l) { lines.push(l); }); });
+    await say(lines);
+  }
   // 돈: 오늘 취소된 계약, 휴대폰으로 온 요금 안내, 오늘 낼 돈 (은행 앱에서 고른다)
   // 휴대폰 시계는 지금 게임 시각을 12시간제로 보여 준다 (19:05 → 7:05, 메시지에는 '오후 7:05')
   function phoneNow(add) {
@@ -446,7 +455,7 @@ var Game = (function () {
     for (var i = 0; i < t.cancels.length; i++) {
       var x = t.cancels[i], name = (Story.CLIENT[x.id] || { name: '' }).name;
       await UI.phoneWait({ from: '새솔지점 지점장', time: phoneNow(-25).label, preview: Story.CANCEL[x.why](name).slice(0, 24) + '...', body: Story.CANCEL[x.why](name) }, now.clock);
-      await say([narr('들어올 수수료에서 ' + Life.won(x.amount) + '이 빠졌다. 실적 그래프의 스티커도 하나 떨어진다.')]);
+      await say([narr('들어올 계약 수당에서 ' + Life.won(x.amount) + '이 빠졌다. 실적 그래프의 스티커도 하나 떨어진다.')]);
     }
     var notes = t.notes.filter(function (n) { return n.indexOf('bill:') === 0; });
     for (var j = 0; j < notes.length; j++) {
@@ -458,7 +467,7 @@ var Game = (function () {
     var due = Life.billDue(s);
     while (due) {
       await Town.askMoney(due);
-      var M = Story.MONEY, money = '\n\n통장 잔액 ' + Life.won(s.wallet) + '\n들어올 수수료 ' + Life.won(Life.pendingTotal(s)) + ' (5/8)';
+      var M = Story.MONEY, money = '\n\n통장 잔액 ' + Life.won(s.wallet) + '\n들어올 계약 수당 ' + Life.won(Life.pendingTotal(s)) + ' (5/8)';
       var canCash = Life.canCash(s) && s.wallet + Life.CASH.amount >= due.amount;
       if (due.auto && s.wallet >= due.amount) {
         // 자동이체: 알아서 빠져나가고 알림만 온다
@@ -700,6 +709,7 @@ var Game = (function () {
     G.wake = null;
     if (s.floor.fur + s.floor.dust >= 4 && !s.seen.cleanDay) { s.seen.cleanDay = true; lines.push(me('털 뭉치는 빗자루로, 먼지 발자국은 대걸레로. 오늘은 청소부터 할까.')); }
     if (lines.length) await say(lines);
+    await deliveryBeats(true);
     // 첫 주말 아침: 슈퍼 사장님의 알바 문자
     if (!s.seen.jobText) {
       s.seen.jobText = true;
@@ -757,7 +767,7 @@ var Game = (function () {
     var p = s.paid; if (!p) return;
     var body = Story.statement(s, p).map(function (l) { return l.label + '  ' + (l.amount < 0 ? '−' : '') + Life.won(Math.abs(l.amount)); }).join('\n') + '\n\n입금 ' + Life.won(p.net);
     UI.sfx('coin');
-    await UI.phoneWait({ from: '늘봄손해보험', time: '오후 5:30', preview: '[수수료 지급명세서] 첫 달 실적', body: '[수수료 지급명세서] 첫 달 실적 (4/13~5/8)\n\n' + body }, '5:30');
+    await UI.phoneWait({ from: '늘봄손해보험', time: '오후 5:30', preview: '[계약 수당 명세서] 첫 달 실적', body: '[계약 수당 명세서] 첫 달 실적 (4/13~5/8)\n\n' + body }, '5:30');
     if (!p.out.length) return;
     // 미뤄 둔 돈을 갚는다
     var outs = p.out.map(function (o) { return (o.key === 'loan' ? '카드 현금서비스 상환 (이자 ' + Life.won(o.interest) + ' 포함)' : o.key === 'borrow' ? '사장님께 빌린 돈' : o.key === 'card' ? '신용카드 대금 (' + o.items.map(function (k) { return Story.ITEM[k]; }).join(', ') + ')' : Story.BILL[o.bill].name + (o.late ? ' (연체료 포함)' : '')) + '  −' + Life.won(o.amount); }).join('\n');

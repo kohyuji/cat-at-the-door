@@ -43,7 +43,19 @@ var Life = (function () {
     tower: { price: 30000, once: true }, feeder: { price: 25000, once: true },
     roller: { price: 3000, once: true }, coffee: { price: 2000 }, lunch: { price: 6000 },
     // 4/17(금)부터 진열되는 자동 물건. 손으로 하는 것보다 효과가 눈에 띄게 적다.
-    robot: { price: 24000, once: true, from: 5 }, autoToy: { price: 16000, once: true, from: 5 }
+    robot: { price: 24000, once: true, from: 5 }, autoToy: { price: 16000, once: true, from: 5 },
+    // 딸기 한 팩: 옆집 할머니를 알게 된 뒤부터 눈에 들어온다. 빈 반찬통에 담아 돌려드리거나 찾아갈 때 들고 간다.
+    fruit: { price: 7900, met: 'grandma' }
+  };
+  // 휴대폰 쇼핑 앱: 동네 슈퍼에 없는 물건. 신상은 주마다 들어온다. 주문하면 다음 날 문 앞에 온다.
+  // 통장 잔액이 모자라면 신용카드로 결제되고, 카드값은 5/8에 나간다.
+  // 손을 덜어 주는 물건(화장실, 청소)은 시간을 돌려주고, 고양이와 같이 쓰는 물건(화식, 타워)은 같이 보낸 시간을 더 기쁘게 만든다.
+  var STORE = {
+    premium: { price: 32900, from: 8, meals: 6 },        // 4/20(월)부터: 수분 많은 화식 파우치 6개. 먹이면 마음 +2
+    autoLitter: { price: 289000, from: 11, once: true }, // 4/23(목)부터: 자동 화장실. 똥을 알아서 치운다 (모래는 그대로 쓴다)
+    deluxeTower: { price: 129000, from: 15, once: true },// 4/27(월)부터: 디럭스 캣타워. 혼자 있는 날은 캣타워처럼, 같이 놀면 마음 +1 더
+    robotPro: { price: 399000, from: 17, once: true },   // 4/29(수)부터: 물걸레 로봇청소기. 밤마다 털과 먼지를 다 치운다
+    dress: { price: 69000, from: 18, once: true, appt: 'date' } // 영화 약속을 잡은 뒤에만 눈에 들어온다
   };
   var UMBRELLA = 5000;      // 5/8 비 오는 퇴근길, 우산을 빌려줄 사람이 없으면 슈퍼에서 비닐우산을 산다
   var AUTO_TOY_NIGHTS = 5;  // 자동 장난감은 혼자 노는 밤 다섯 번이면 닳는다
@@ -159,7 +171,7 @@ var Life = (function () {
       v: VERSION, me: cleanName(me, '김신입'), cat: cleanName(cat, '보리'),
       day: 0, phase: 'evening', minute: T.homeArrive,
       wallet: START_WALLET, energy: 4, hearts: 3,
-      food: { dry: 4, wet: 0 },
+      food: { dry: 4, wet: 0, premium: 0 }, orders: [],
       bowl: 'empty', bowlKind: 'dry', meal: 'pm', fed: { am: true, pm: false },
       water: false,
       litter: { poop: 0, sand: 4 },
@@ -167,7 +179,7 @@ var Life = (function () {
       toy: TOY_PLAYS,
       fur: 0, smell: 0, locked: false, wearing: 'hoodie',
       owned: { roller: false, tower: false, feeder: false, robot: false, autoToy: false }, autoToyLeft: 0, jobbed: false,
-      pantry: { sand: 0, coffee: 0, lunch: 0 },
+      pantry: { sand: 0, coffee: 0, lunch: 0, fruit: 0 },
       coffee: false, lateCoffee: false, shopped: false,
       played: false, petted: false, rested: 0,
       prepared: {}, cards: [],
@@ -195,7 +207,7 @@ var Life = (function () {
   }
 
   // 엄마 줄기: knows(일을 시작한 걸 아는지), parcel(반찬 택배가 오는 날), food(냉장고에 남은 엄마 반찬, 끼니),
-  // opened(택배를 연 날), promised(어버이날 전화하겠다고 했는지), called(엄마와 통화한 적이 있는지), hard('힘들었어'라고 말했는지),
+  // opened(택배를 연 날), promised(엄마 생일에 전화하겠다고 했는지), called(엄마와 통화한 적이 있는지), hard('힘들었어'라고 말했는지),
   // touch(갈래마다 마지막으로 닿은 날: photo 사진, talk 통화, reply 문자 답장), got(택배가 왔다고 엄마가 문자한 날)
   function freshVet() { return { day: null, when: null, amount: 0, card: false, med: null }; }
   function freshWed() { return { answer: null, went: false, gift: 0, how: null, thanked: false }; }
@@ -219,6 +231,11 @@ var Life = (function () {
     if (k === 'talk') m.called = true;
     event(s, 'mom', { kind: kind });
     return { ok: true, up: up, bond: p.bond, minutes: k === 'talk' && (homeTime(s) || s.phase === 'morning') ? spend(s, T.call) : 0 };
+  }
+  // 엄마 말고 다른 사람에게 건 짧은 통화: 시간만 든다 (집에서 저녁이나 쉬는 날)
+  function phoneCall(s, who) {
+    event(s, 'call', { who: who });
+    return { ok: true, minutes: homeTime(s) || s.phase === 'morning' ? spend(s, T.call) : 0 };
   }
   function momBond(s) { var p = person(s, 'mom'); return p ? p.bond : 0; }
   function momOpen(s) {
@@ -261,12 +278,13 @@ var Life = (function () {
     return null;
   }
   function feed(s, kind) {
-    kind = kind === 'wet' ? 'wet' : 'dry';
+    kind = kind === 'wet' || kind === 'premium' ? kind : 'dry';
     var why = feedBlock(s, kind);
     if (why) return { ok: false, why: why };
     s.food[kind]--; s.bowl = 'full'; s.bowlKind = kind; s.fed[s.meal] = true;
     var minutes = spend(s, T.feed);
     if (kind === 'wet') heart(s, +1, 'wet');
+    if (kind === 'premium') heart(s, +2, 'premium');
     return { ok: true, minutes: minutes };
   }
   function ate(s) { if (s.bowl === 'full') s.bowl = 'ate'; }
@@ -371,7 +389,7 @@ var Life = (function () {
     var why = doBlock(s, kind);
     if (why) return { ok: false, why: why };
     var r = { ok: true };
-    if (kind === 'play') { s.played = true; s.toy--; heart(s, +1, 'play'); r.broke = s.toy <= 0; }
+    if (kind === 'play') { s.played = true; s.toy--; heart(s, +1, 'play'); r.broke = s.toy <= 0; if (s.owned.deluxeTower) { heart(s, +1, 'towerPlay'); r.tower = true; } }
     else if (kind === 'rest') { energy(s, +1); s.rested++; }
     else if (kind === 'prep') { s.cards.forEach(function (id) { s.prepared[id] = true; }); }
     else if (kind === 'sweep') { s.floor.fur = 0; }
@@ -655,7 +673,7 @@ var Life = (function () {
   // 냉장고 달력에 적은 요금: 안내를 받은 날부터 낼 때까지
   function billsUp(s) { return BILLS.filter(function (b) { return s.day >= b.notice && s.bills[b.id] === 'none'; }); }
   function billDue(s) { return BILLS.filter(function (b) { return b.due <= s.day && s.bills[b.id] === 'none'; })[0] || null; }
-  function canCash(s) { return !s.loan; }
+  function canCash(s) { return !s.loan && !s.loanBack; } // 이번 달 한 번 (미리 갚았어도 다시 받지는 않는다)
   // how: pay(그냥 낸다) defer(집주인에게 8일까지 기다려 달라고 한다, 월세만) cash(현금서비스를 받아 낸다)
   function payBill(s, id, how) {
     var b = bill(id); if (!b || s.bills[id] !== 'none') return { ok: false, why: 'done' };
@@ -683,10 +701,31 @@ var Life = (function () {
   }
   // 출금되지 않았거나 보내지 못한 날: 연체. 5/8에 연체료(lateFee, 게임용 고정 금액)를 더해 낸다.
   function lateBill(s, id) { if (s.bills[id] !== 'none') return false; s.bills[id] = 'late'; event(s, 'lateBill', { id: id }); return true; }
-  function loanInterest(s) {
+  function loanInterest(s, to) {
     if (!s.loan) return 0;
-    var days = Math.max(1, (DAYS.length - 1) - s.loan.day);
+    var days = Math.max(1, (to === undefined ? DAYS.length - 1 : to) - s.loan.day);
     return Math.round(s.loan.amount * CASH.rate * days / 365 / 10) * 10;
+  }
+  // ---------- 미리 갚기 (은행 앱) ----------
+  // 5/8을 기다리지 않고 통장에 있는 돈으로 먼저 갚는다. 현금서비스는 쓴 날만큼의 이자만 붙는다.
+  // borrow(사장님께 빌린 돈), loan(현금서비스), card(신용카드로 긁은 돈)
+  function earlyCost(s, what) {
+    if (s.paid) return 0;
+    if (what === 'borrow') return s.borrowed && !s.borrowed.back ? s.borrowed.amount : 0;
+    if (what === 'loan') return s.loan ? s.loan.amount + loanInterest(s, s.day) : 0;
+    if (what === 'card') return s.card && s.card.amount && !s.card.back ? s.card.amount : 0;
+    return 0;
+  }
+  function repayEarly(s, what) {
+    var n = earlyCost(s, what); if (!n) return { ok: false, why: 'none' };
+    if (s.wallet < n) return { ok: false, why: 'short', amount: n };
+    s.wallet -= n;
+    if (what === 'borrow') { s.borrowed.back = true; s.borrowed.early = s.day; var p = person(s, s.borrowed.who); if (p) p.owe = null; }
+    if (what === 'loan') { s.loanBack = { amount: s.loan.amount, interest: n - s.loan.amount, day: s.day }; s.loan = null; }
+    if (what === 'card') { s.card.prepaid = (s.card.prepaid || 0) + n; s.card.amount = 0; s.card.items = []; }
+    s.today.spent.push({ item: 'repay_' + what, amount: n });
+    event(s, 'repayEarly', { what: what, amount: n });
+    return { ok: true, amount: n };
   }
   // 5/8: 첫 달(4/13~5/8) 실적 수수료와 정착지원금이 한꺼번에 들어오고, 미룬 돈을 갚는다
   function payday(s) {
@@ -705,6 +744,46 @@ var Life = (function () {
     s.paid = { gross: gross, settle: settle, tax: tax, net: net, out: out, wallet: s.wallet };
     event(s, 'payday');
     return s.paid;
+  }
+
+  // ---------- 휴대폰 쇼핑 ----------
+  function storeShown(s, item) { var it = STORE[item]; if (!it || s.day < it.from) return false; if (it.appt) { var a = appt(s, it.appt); return !!a && a.state === 'set' && a.day > s.day; } return true; } // 약속에 입을 옷은 약속 전날까지만 (다음 날 오니까)
+  function ordered(s, item) { return (s.orders || []).some(function (o) { return o.item === item && !o.got; }); }
+  function storeBlock(s, item) {
+    if (!storeShown(s, item)) return 'notYet';
+    var it = STORE[item];
+    if (it.once && (s.owned[item] || ordered(s, item))) return 'owned';
+    if (s.paid) return 'late'; // 5/8 저녁: 이번 달은 끝났다
+    return null;
+  }
+  function order(s, item) {
+    var why = storeBlock(s, item); if (why) return { ok: false, why: why };
+    var r = payAny(s, item, STORE[item].price);
+    if (!s.orders) s.orders = [];
+    s.orders.push({ item: item, day: s.day, card: r.card, got: false });
+    event(s, 'order', { item: item });
+    return { ok: true, card: r.card };
+  }
+  // 주문한 다음 날부터: 집에 와 보면 문 앞에 와 있다
+  function deliveries(s) {
+    var got = (s.orders || []).filter(function (o) { return !o.got && o.day < s.day; });
+    got.forEach(function (o) {
+      o.got = true;
+      if (o.item === 'premium') s.food.premium = (s.food.premium || 0) + STORE.premium.meals; else s.owned[o.item] = true;
+      if (o.item === 'autoLitter') s.litter.poop = 0; // 옮겨 담으면서 치웠다
+    });
+    return got.map(function (o) { return o.item; });
+  }
+  // 5/8 계약 수당이 들어오기 전까지 더 나갈 돈 (아직 안 낸 요금) / 5/8에 수당에서 빠질 돈
+  function untilPayday(s) {
+    var before = BILLS.filter(function (b) { return s.bills[b.id] === 'none'; }).reduce(function (n, b) { return n + b.amount; }, 0);
+    var at = 0;
+    if (s.loan) at += s.loan.amount + loanInterest(s);
+    if (s.borrowed && !s.borrowed.back) at += s.borrowed.amount;
+    if (s.card && s.card.amount && !s.card.back) at += s.card.amount;
+    BILLS.forEach(function (b) { if (s.bills[b.id] === 'deferred') at += b.amount; else if (s.bills[b.id] === 'late') at += b.amount + (b.lateFee || 0); });
+    var gross = pendingTotal(s), settle = s.contracts >= GOAL ? SETTLE : 0, net = gross + settle - Math.floor((gross + settle) * TAX / 10) * 10;
+    return { wallet: s.wallet, before: before, spendable: s.wallet - before, payIn: net, payOut: at, after: s.wallet - before + net - at };
   }
 
   // 체크카드(통장)로 내고, 통장이 모자라면 신용카드로 긁는다. 카드값은 5/8 수수료가 들어온 뒤 현금서비스와 함께 나간다.
@@ -829,11 +908,12 @@ var Life = (function () {
     var it = SHOP[item];
     if (!it) return 'unknown';
     if (it.from && s.day < it.from) return 'notYet';
+    if (it.met && !(person(s, it.met) && person(s, it.met).met)) return 'notYet';
     if (it.once && s.owned[item] && !(item === 'autoToy' && s.autoToyLeft <= 0)) return 'owned';
     if (s.wallet - (extra || 0) < price(s, item)) return 'money';
     return null;
   }
-  function onShelf(s, item) { var it = SHOP[item]; return !!it && !(it.from && s.day < it.from); }
+  function onShelf(s, item) { var it = SHOP[item]; return !!it && !(it.from && s.day < it.from) && !(it.met && !(person(s, it.met) && person(s, it.met).met)); }
   function buy(s, item) {
     var why = buyBlock(s, item);
     if (why) return { ok: false, why: why };
@@ -846,6 +926,7 @@ var Life = (function () {
     else if (item === 'sand') s.pantry.sand++;
     else if (item === 'coffee') s.pantry.coffee++;
     else if (item === 'lunch') s.pantry.lunch++;
+    else if (item === 'fruit') s.pantry.fruit = (s.pantry.fruit || 0) + 1;
     else s.owned[item] = true;
     if (item === 'autoToy') s.autoToyLeft = AUTO_TOY_NIGHTS;
     s.shopped = true;
@@ -889,7 +970,7 @@ var Life = (function () {
     s.rested = 0;
     s.wearing = 'hoodie'; s.smell = 0;
     // 혼자 보낸 하루. 캣타워가 있으면 창밖을 보며 덜 심심했다.
-    if (day(s).kind === 'work') { if (opt.at) heart(s, -1, 'aloneHalf'); else if (s.owned.tower) heart(s, -1, 'aloneTower'); else heart(s, -2, 'alone'); }
+    if (day(s).kind === 'work') { if (opt.at) heart(s, -1, 'aloneHalf'); else if (s.owned.tower || s.owned.deluxeTower) heart(s, -1, 'aloneTower'); else heart(s, -2, 'alone'); }
     s.hidden = !!day(s).storm; // 천둥 치는 밤에는 숨는다
     // 아침에 못 찾고 나간 날: 서랍 속에 하루 종일 갇혀 있었다. 찾아 줄 때까지 안 나온다.
     if (s.locked) { heart(s, -1, 'locked'); s.hidden = true; }
@@ -980,7 +1061,7 @@ var Life = (function () {
     drift(s);
     s.hidden = !!d.hide;
     // 일은 하나씩 늘어난다: 첫 출근 날은 털(돌돌이)만, 사흘째(4/14)부터 화장실과 바닥 털, 4/16부터 먼지
-    if (s.day >= CLEAN_FROM) s.litter.poop++;
+    if (s.day >= CLEAN_FROM && !s.owned.autoLitter) s.litter.poop++; // 자동 화장실은 똥을 알아서 치운다
     var dirty = s.litter.poop >= 3, noSand = s.litter.sand <= 0, accident = dirty || noSand;
     var why = noSand && !dirty ? 'Sand' : '';
     s.litter.sand = Math.max(0, s.litter.sand - 1);
@@ -988,7 +1069,8 @@ var Life = (function () {
     if (s.day >= CLEAN_FROM) s.floor.fur = Math.min(6, s.floor.fur + 1);
     if (s.day >= DUST_FROM && s.day % 2 === 0) s.floor.dust = Math.min(6, s.floor.dust + 1);
     // 로봇청소기: 밤새 돌아서 털이 더 쌓이지 않게 막는다. 다 치우지는 못하고, 먼지는 못 닦는다.
-    if (s.owned.robot && s.floor.fur > 1) { s.floor.fur--; s.today.notes.push('robot'); }
+    if (s.owned.robotPro) { if (s.floor.fur + s.floor.dust > 0) s.today.notes.push('robotPro'); s.floor.fur = 0; s.floor.dust = 0; }
+    else if (s.owned.robot && s.floor.fur > 1) { s.floor.fur--; s.today.notes.push('robot'); }
     s.jobbed = false;
     if (d.kind === 'off') {
       s.phase = 'weekend'; s.minute = T.weekendStart;
@@ -1187,6 +1269,21 @@ var Life = (function () {
     p.key = true; event(s, 'key');
     return { ok: true };
   }
+  // 옆집 할머니께 갚는 마음: 딸기를 드리거나(빈 반찬통에 담거나 찾아갈 때 들고 간다), 휴대폰을 봐 드린다.
+  // 마음이 한 칸 더 가까워지고 진 신세(owe)를 갚는다.
+  function giveFruit(s) {
+    if (!(s.pantry.fruit > 0)) return { ok: false };
+    s.pantry.fruit--;
+    var p = person(s, 'grandma'); p.bond = clamp(p.bond + 1, 0, 3); p.owe = null;
+    event(s, 'gmFruit');
+    return { ok: true };
+  }
+  function helpGrandma(s) {
+    var p = person(s, 'grandma'); if (!p || has(s, 'gmPhone')) return { ok: false };
+    p.bond = clamp(p.bond + 1, 0, 3); p.owe = null;
+    event(s, 'gmPhone');
+    return { ok: true };
+  }
   // 지금 이 부탁을 들어줄 수 있는 사람들 (빚을 진 사람에게는 다시 부탁하지 못한다)
   function helpers(s, kind) {
     var a = ASK[kind]; if (!a) return [];
@@ -1215,7 +1312,7 @@ var Life = (function () {
   // 늦게 들어온 밤, 부탁받은 사람이 저녁 시간에 밥과 물을 챙겨 두었다
   function helperVisit(s) {
     if (!s.helped || s.fed.pm) return null;
-    var kind = s.food.dry > 0 ? 'dry' : s.food.wet > 0 ? 'wet' : null;
+    var kind = s.food.dry > 0 ? 'dry' : s.food.wet > 0 ? 'wet' : s.food.premium > 0 ? 'premium' : null;
     if (kind) { s.food[kind]--; s.fed.pm = true; s.bowl = 'ate'; s.bowlKind = kind; }
     s.water = true;
     return { who: s.helped, fed: !!kind };
@@ -1241,6 +1338,9 @@ var Life = (function () {
       if (!s.photoSeq) s.photoSeq = s.photos.length;
       if (!s.vet) s.vet = freshVet();
       if (s.card === undefined) s.card = null;
+      if (s.pantry.fruit === undefined) s.pantry.fruit = 0;
+      if (s.food.premium === undefined) s.food.premium = 0;
+      if (!s.orders) s.orders = [];
       if (!s.wed) s.wed = freshWed();
       if (!s.one) s.one = {};
       if (!s.appts) s.appts = [];
@@ -1268,6 +1368,9 @@ var Life = (function () {
 
   return {
     VERSION: VERSION, GOAL: GOAL, MAX: MAX, T: T, START_WALLET: START_WALLET, SETTLE: SETTLE, TAX: TAX, CASH: CASH, SIGN_MOOD: SIGN_MOOD,
+    giveFruit: giveFruit, helpGrandma: helpGrandma, VISIT_UNTIL: VISIT_UNTIL,
+    earlyCost: earlyCost, repayEarly: repayEarly, phoneCall: phoneCall,
+    STORE: STORE, storeShown: storeShown, storeBlock: storeBlock, order: order, ordered: ordered, deliveries: deliveries, untilPayday: untilPayday,
     PRODUCTS: PRODUCTS, UNLOCK: UNLOCK, SHOP: SHOP, UMBRELLA: UMBRELLA, DAYS: DAYS, CLIENTS: CLIENTS, BILLS: BILLS, week: week, comes: comes,
     DRY_MEALS: DRY_MEALS, WET_MEALS: WET_MEALS, SAND_DAYS: SAND_DAYS, TOY_PLAYS: TOY_PLAYS,
     create: create, day: day, clientsOn: clientsOn, nextWorkDay: nextWorkDay, tired: tired, cost: cost,

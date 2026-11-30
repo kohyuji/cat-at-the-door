@@ -442,11 +442,10 @@ var Work = (function () {
     if (k.p.blink && (G.t % 3.6) < .02) UI.sfx('yawn');
   }
   // 두세 개 중 하나를 고르는 단추 (책상 아래쪽)
-  function choose(k, list) {
-    var w = Math.min(190, 560 / list.length - 10), x0 = 320 - (list.length * (w + 10) - 10) / 2;
-    k.pick = null;
-    k.choices = list.map(function (text, i) { return { text: text, x: x0 + i * (w + 10), y: 270, w: w, h: 30 }; });
-    return Engine.until(function () { return k.pick !== null; }).then(function () { var i = k.pick; k.pick = null; return i; });
+  // 상담 중에 고르는 것도 다른 장면과 같이 대화창에서 대답으로 고른다 (prompt: 묻는 한 줄)
+  function choose(k, list, prompt) {
+    k.pick = null; k.choices = null;
+    return UI.choose(prompt, list);
   }
   function bad(k) { UI.sfx('bad'); k.shake = true; setTimeout(function () { k.shake = false; }, 600); }
   function consult(id, opts) {
@@ -502,7 +501,8 @@ var Work = (function () {
           var res = Life.submitDesign(p, st);
           if (res.over) {
             k.seenBudget = true;
-            return clientSays(k, Story.DESIGN.over(res.premium)).then(function () { return choose(k, ['보장을 줄여 보기', '이대로 권하기']); }).then(function (i) {
+            setBubble(k, Story.DESIGN.over(res.premium));
+            return choose(k, Story.DESIGN.overPick, client(k.id, Story.DESIGN.over(res.premium))).then(function (i) {
               if (i === 0) return loop();
               var f = Life.submitDesign(p, st, true);
               if (f.overRefused) { bad(k); return clientSays(k, Story.DESIGN.overOnce(Life.premium(p, st))).then(loop); }
@@ -534,7 +534,9 @@ var Work = (function () {
       }).then(function () {
         k.wait = false;
         if (line < 0) { Life.apply(p, st, true); return null; }
-        return choose(k, [Story.APPLY.tell, Story.APPLY.hide]).then(function (i) {
+        // 무엇을 고르는지 알 수 있게: '예'로 적으면 무엇이 빠지는지 먼저 속으로 생각한다
+        var think = p.ask === 'refuse' ? Story.APPLY.think.refuse : (Story.APPLY.think[p.product] || Story.APPLY.think.dental);
+        return choose(k, [Story.APPLY.tell, Story.APPLY.hide], me(think)).then(function (i) {
           var honest = i === 0, r = Life.apply(p, st, honest);
           if (!honest) { k.answers[line] = 'no'; return clientSays(k, Story.APPLY.clientHid); }
           if (r.outcome === 'declined') return say([me(Story.APPLY.toldRefuse)]).then(function () { return clientSays(k, Story.APPLY.clientThanks); });
@@ -564,9 +566,10 @@ var Work = (function () {
           }
           k.signTap = false;
           if (Life.needsPersuade(p, st)) {
-            return clientSays(k, Story.SIGN.delay[id]).then(function () {
+            setBubble(k, Story.SIGN.delay[id]);
+            return Promise.resolve().then(function () {
               var hook = st.notes.indexOf('hook') >= 0;
-              return choose(k, hook ? ['상담 노트를 다시 보여 드리기', '다음에 뵙기'] : ['다음에 뵙기']).then(function (i) {
+              return choose(k, hook ? Story.SIGN.persuadePick : Story.SIGN.persuadePick.slice(1), client(k.id, Story.SIGN.delay[id])).then(function (i) {
                 if (hook && i === 0) { Life.persuade(p, st); return say([me(Story.SIGN.persuade[id])]).then(function () { return clientSays(k, Story.SIGN.persuaded[id]); }).then(loop); }
                 st.notes = st.notes.filter(function (f) { return f !== 'hook'; }); Life.persuade(p, st);
                 return clientSays(k, Story.SIGN.later);
@@ -643,7 +646,7 @@ var Work = (function () {
         });
     });
   }
-  // 4/22 야근: 퇴근 시각, 내 자리에 다시 앉을지(남아서 한 건 더) 가방을 멜지(퇴근) 손으로 정한다
+  // 단체 상담 날 야근: 퇴근 시각, 남아서 한 건 더 할지 들어갈지 대답으로 고른다
   var DESK = { x: 418, y: 196, w: 140, h: 66 }; // 내 자리 (출구 옆 책상)
   function overtime() {
     var s = S(), id = Life.day(s).group, pick = null;
@@ -653,17 +656,15 @@ var Work = (function () {
     workClock(Life.T.workEnd);
     Engine.setScene({
       place: 'office',
-      draw: function (c) { drawOffice(c); if (!pick) View.lampGlow(c, DESK.x + DESK.w / 2, DESK.y + 40, 80, .28 + Math.sin(G.t * 3) * .06); },
-      hot: function () {
-        if (pick) return [];
-        return [
-          { id: 'stay', x: DESK.x, y: DESK.y, w: DESK.w, h: DESK.h, pulse: true, tap: function () { return Engine.walkTo(DESK.x + DESK.w / 2).then(function () { pick = 'stay'; }); } },
-          { id: 'exit', x: EXIT.x, y: EXIT.y, w: EXIT.w, h: EXIT.h, pulse: true, tap: function () { return Engine.walkTo(590).then(function () { G.hero.pose = 'back'; pick = 'go'; }); } }
-        ];
-      }
+      draw: function (c) { drawOffice(c); },
+      hot: function () { return []; }
     });
-    return Engine.fade(0, .3).then(function () { return say(Story.BEAT.overtime(s)); }).then(function () {
-      return Engine.until(function () { return pick; });
+    var q = Story.BEAT.overtime(s);
+    return Engine.fade(0, .3).then(function () { return say(q.slice(0, -1)); }).then(function () {
+      return UI.choose(q[q.length - 1], Story.BEAT.overtimePick);
+    }).then(function (k) {
+      pick = k === 0 ? 'stay' : 'go';
+      return pick === 'stay' ? Engine.walkTo(DESK.x + DESK.w / 2) : Engine.walkTo(590).then(function () { G.hero.pose = 'back'; });
     }).then(function () {
       G.hero.pose = null;
       var stay = pick === 'stay';
@@ -781,7 +782,7 @@ var Work = (function () {
   // 진열대 자리: 가운데 칸(y 160)과 아래 칸(y 222), 바닥. 이름은 물건 위에, 값은 아래에 붙인다.
   var SHELF = {
     dry: { x: 262, y: 160 }, wet: { x: 318, y: 160 }, roller: { x: 372, y: 160 }, coffee: { x: 424, y: 160 }, lunch: { x: 478, y: 160 },
-    sand: { x: 266, y: 228 }, feeder: { x: 314, y: 228 }, autoToy: { x: 362, y: 228 }, toy: { x: 408, y: 228 },
+    sand: { x: 266, y: 228 }, feeder: { x: 314, y: 228 }, autoToy: { x: 362, y: 228 }, toy: { x: 408, y: 228 }, fruit: { x: 458, y: 228 },
     robot: { x: 320, y: 334 }, tower: { x: 452, y: 330 }
   };
   var PRO_SHELF = { charcoal: { x: 292, y: 160, price: 12000 }, dry: { x: 382, y: 160, price: 12000 }, wet: { x: 470, y: 160, price: 15000 } };
@@ -801,8 +802,10 @@ var Work = (function () {
     else if (item === 'charcoal') View.charcoal(c, x, y, .9 * scale);
     else if (item === 'robot') View.robot(c, x, y, 46 * scale);
     else if (item === 'autoToy') View.autoToy(c, x, y, 34 * scale);
+    // 딸기 한 팩: 그림(ChatGPT)이 오기 전까지는 회색 상자
+    else if (item === 'fruit' && !PixelArt.v7propIn(c, 20, x - 15 * scale, y - 22 * scale, 30 * scale, 22 * scale)) ph(c, x - 15 * scale, y - 22 * scale, 30 * scale, 22 * scale, '딸기', '#e9b7b0');
   }
-  function itemTop(item) { return item === 'tower' ? 96 : item === 'charcoal' ? 52 : item === 'toy' ? 20 : item === 'robot' ? 40 : 38; }
+  function itemTop(item) { return item === 'tower' ? 96 : item === 'charcoal' ? 52 : item === 'toy' ? 20 : item === 'robot' ? 40 : item === 'fruit' ? 24 : 38; }
   function shown(item) { var sh = Wk.shop; return sh.pro || Life.onShelf(S(), item); }
   function fresh(item) { var it = Life.SHOP[item]; return !Wk.shop.pro && it && it.from && S().day <= it.from + 1; }
   function descKey(item) { var sh = Wk.shop; return sh.pro && (item === 'dry' || item === 'wet') ? (item === 'dry' ? 'proDry' : 'proWet') : item; }

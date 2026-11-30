@@ -111,7 +111,7 @@ var Vet = (function () {
   }
 
   // ---------- 4/22 점심: 오후 상담을 미루고 나갈지 ----------
-  // 내 자리에 앉으면 남고, 출구로 가면 2시 고객님께 양해 문자를 보내고 집으로 간다
+  // 대답으로 고른다: 남으면 내 자리에 앉고, 가기로 하면 2시 고객님께 양해 문자를 보내고 출구로 나간다
   function noon(nextId) {
     var s = S();
     if (s.day !== Life.VET.day || !Life.vetDue(s) || s.seen.vetNoon) return Promise.resolve('stay');
@@ -123,20 +123,19 @@ var Vet = (function () {
     s.minute = Math.max(s.minute, 720);
     Engine.setScene({
       place: 'office',
-      draw: function (c) { Work.drawOffice(c); if (!pick) View.lampGlow(c, DESK.x + DESK.w / 2, DESK.y + 40, 80, .2 + Math.sin(G.t * 3) * .05); },
-      hot: function () {
-        if (pick) return [];
-        return [
-          { id: 'stay', x: DESK.x, y: DESK.y, w: DESK.w, h: DESK.h, pulse: true, tap: function () { return Engine.walkTo(DESK.x + DESK.w / 2).then(function () { pick = 'stay'; }); } },
-          { id: 'exit', x: EXIT.x, y: EXIT.y, w: EXIT.w, h: EXIT.h, pulse: true, tap: function () { return Engine.walkTo(590).then(function () { G.hero.pose = 'back'; pick = 'go'; }); } }
-        ];
-      }
+      draw: function (c) { Work.drawOffice(c); },
+      hot: function () { return []; }
     });
-    return Engine.fade(0, .3).then(function () { return say(V().noon(s)); }).then(function () {
-      return Engine.until(function () { return pick; });
+    var q = V().noon(s);
+    return Engine.fade(0, .3).then(function () { return say(q.slice(0, -1)); }).then(function () {
+      return UI.choose(q[q.length - 1], V().noonPick);
+    }).then(function (k) {
+      pick = k === 0 ? 'stay' : 'go';
+      if (pick === 'stay') return Engine.walkTo(DESK.x + DESK.w / 2);
+      return Engine.walkTo(590).then(function () { G.hero.pose = 'back'; });
     }).then(function () {
       G.hero.pose = null;
-      if (pick === 'stay') return say(V().stay(s)).then(function () { return 'stay'; });
+      if (pick === 'stay') return 'stay';
       s.vetPm = s.day;
       // 2시 고객님께 양해 문자를 보낸다
       var cl = Story.CLIENT[nextId], to = cl ? cl.name + ' 고객님' : null, t = Town.phoneTime(0, 730);
@@ -159,7 +158,7 @@ var Vet = (function () {
     // 다녀와서 고양이가 물그릇으로 갈 때까지 집 안의 다른 물건은 누를 수 없다
     // (고양이가 이동장으로 걸어오는 사이 밥을 주면 그 걸음이 멈춰, 병원 길이 열리지 않은 채 멈춰 있었다)
     ST.trip = true; h.lock = true;
-    try { return await trip(s, h, k, morning, when); } finally { h.lock = false; ST.trip = false; ST.inside = false; }
+    try { return await trip(s, h, k, morning, when); } finally { h.lock = false; ST.trip = false; ST.inside = false; if (h.catAct === 'gone') h.catAct = null; }
   }
   async function trip(s, h, k, morning, when) {
     Arc.stopMoment();
@@ -170,7 +169,7 @@ var Vet = (function () {
       h.catAct = 'still'; k.visible = true; k.room = 'living'; k.pose = 'walk'; k.dir = -1;
       await Engine.catTo(CARRIER.x + CARRIER.w / 2, { y: 336 });
     }
-    k.visible = false; ST.inside = true; UI.sfx('door');
+    h.catAct = 'gone'; k.visible = false; ST.inside = true; UI.sfx('door');
     await Engine.sleep(.3);
     G.hero.pose = null;
     await say(V().carrierIn(s));
@@ -225,17 +224,16 @@ var Vet = (function () {
     await say(V().desk(s));
     // 일어서서 이동장을 끌어안는다 (그림에 이동장이 들어 있어서 따로 그리지 않는다. 누를 자리만 남긴다)
     sh.pose = 'carrierStand'; sh.x = 486; his.y = 236; his.x = 500; his.hide = PixelArt.v7img('v7People') ? true : false;
-    var held = false, wait = true, t0 = G.t;
-    st.spots = [{ id: 'holdCarrier', x: his.x - 6, y: his.y - 6, w: his.w + 12, h: his.h + 12, pulse: true, tap: function () { held = true; return null; } }];
+    // 이동장을 맡아 줄지 대답으로 고른다
     var look = setInterval(function () { sh.dir = -sh.dir; }, 700);
-    await Engine.until(function () { return held || G.t - t0 > 5; });
-    clearInterval(look); st.spots = []; sh.dir = -1; wait = false;
+    var held = (await UI.choose(V().hesitate(knew), V().holdPick)) === 0;
+    clearInterval(look); sh.dir = -1;
     if (held) {
       // 내 옆 의자로 옮겨 놓는다
       sh.pose = 'stand'; his.hide = false;
       await slide(his, 312, SEAT, .45);
       UI.sfx('tap');
-      await say(V().hold);
+      await say(V().hold.slice(1)); // 내 말은 방금 고른 줄이다
       if (knew) { Life.oneMeet(s, 'carrier'); Town.heartPuff(sh.x, 200); }
     } else await say(V().holdNot(knew));
     // 접수대에 다녀온다

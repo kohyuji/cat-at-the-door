@@ -96,8 +96,8 @@ var Arc = (function () {
       k.pose = 'sleep'; M.ready = true; UI.sfx('purr');
       if (!s.seen['momentHint:' + kind]) {
         s.seen['momentHint:' + kind] = true; M.hint = true;
-        G.hand = { x: sp.x, y: sp.y - sp.h - 24, tx: sp.x, ty: sp.y - sp.h / 2, period: 1.4, t0: G.t };
-        say(B().moment[kind](s));
+        var hint = G.hand = { tap: true, x: sp.x, y: sp.y - sp.h / 2, period: 1.3, t0: G.t }; // 고양이를 한 번 누르면 카메라가 열린다
+        say(B().moment[kind](s)).then(function () { if (G.hand === hint) hint.until = G.t + 6; }); // 말이 끝나고 몇 번 더 보여 준 뒤 거둔다
       }
     });
   }
@@ -151,10 +151,12 @@ var Arc = (function () {
   // 부엌 조리대: 삼각김밥(서서 5분)과 가스레인지(차려 먹기 40분, 그날 밤 체력 +1)
   var KITCHEN = { stove: { x: 146, y: 160, w: 54, h: 26 }, rice: { x: 262, y: 178 } };
   function mealOpen() { var s = S(); return homeNow() && s.day > 0 && !Life.eatBlock(s); }
+  // 그림은 먹을 수 있는 동안 늘 그대로 있다 (청소하거나 놀아 주는 동안 누를 수만 없을 뿐, 사라지지 않는다)
+  function mealThere() { var s = S(), h = Home.H; return !!s && !h.pro && s.day > 0 && !Life.eatBlock(s); }
   function drawKitchen(c) {
     var s = S(), h = Home.H; if (!s || h.pro || h.room !== 'living') return;
     var t = G.t, st = KITCHEN.stove;
-    if (mealOpen()) View.icon(c, 'rice', KITCHEN.rice.x, KITCHEN.rice.y - 8, 2);
+    if (mealThere()) View.icon(c, 'rice', KITCHEN.rice.x, KITCHEN.rice.y - 8, 2);
     if (M.cooking) { // 김이 피어오른다
       for (var i = 0; i < 3; i++) { var q = (t * .8 + i / 3) % 1; View.r(c, st.x + 16 + i * 12 + Math.sin(t * 3 + i) * 3, st.y - q * 34, 3, 3, 'rgba(255,255,255,' + (0.7 * (1 - q)).toFixed(2) + ')'); }
     }
@@ -198,13 +200,8 @@ var Arc = (function () {
     k.visible = true; k.room = 'bedroom'; H.catAct = 'still'; k.x = 84; k.y = 262; k.dir = -1; k.pose = 'rub';
     await Engine.fade(0, .5);
     UI.sfx('meow');
-    await say(B().knead(s));
-    var first = !s.seen.kneadHint;
-    if (first) { s.seen.kneadHint = true; G.outlineAll = true; setTimeout(function () { G.outlineAll = false; }, 2600); }
-    var pick = await tapWait([
-      { id: 'kneadPush', x: 120, y: 262, w: 100, h: 56, pulse: true },
-      { id: 'kneadPet', x: k.x - 28, y: k.y - 46, w: 56, h: 50, pulse: true }
-    ]);
+    // 받아 줄지, 이불을 덮어쓸지 대답으로 고른다
+    var pick = (await UI.choose(B().knead(s)[0], B().kneadPick(s))) === 0 ? 'kneadPet' : 'kneadPush';
     Life.knead(s, pick === 'kneadPet' ? 'pet' : 'push');
     if (pick === 'kneadPet') { k.pose = 'purr'; UI.sfx('purr'); Engine.puff({ x: k.x, y: k.y - 50, icon: 'heart', px: 1, life: 1.2 }); await say(B().kneadPet(s)); }
     else { k.pose = 'sit'; H.awake = false; await say(B().kneadPush(s)); }
@@ -268,12 +265,9 @@ var Arc = (function () {
     await Engine.catTo(P.laptop.x + 40, { y: 336 });
     await hop(P.laptop.x + 14, P.laptop.y + 6);
     k.pose = 'sit'; k.dir = -1; UI.sfx('tap');
+    // 고양이를 내려놓고 마저 할지, 노트북을 덮고 놀아 줄지 대답으로 고른다
     await say(B().onKeys(s));
-    if (!s.seen.prepHint) { s.seen.prepHint = true; G.outlineAll = true; setTimeout(function () { G.outlineAll = false; }, 2600); }
-    var pick = await tapWait([
-      { id: 'closeLid', x: P.laptop.x - 34, y: P.laptop.y - 32, w: 36, h: 30, pulse: true },
-      { id: 'liftCat', x: k.x - 22, y: k.y - 44, w: 46, h: 48, pulse: true }
-    ]);
+    var pick = (await UI.choose(B().prepThink(s), B().prepPick(s))) === 0 ? 'liftCat' : 'closeLid';
     if (pick === 'liftCat') {
       Life.lastPrep(s, 'work');
       await hop(P.laptop.x + 52, 336);
@@ -318,7 +312,8 @@ var Arc = (function () {
           // 같이 걸을 때는 걷는 칸으로 앞(오른쪽)을 보고, 우산은 내 쪽 머리 위에 그대로 둔다
           View.person(c, G, o.x, 342, look, o.walking && st.under ? 1 : o.dir, t, o.walking ? 'walk' : 'umbrella', 2.35);
           var g = View.gripAt(look, o.x, 342, -1);
-          PixelArt.umbrella(c, g.x, g.y, st.under ? -.18 : -.5, View.HERO_PX, 'navy');
+          // 손은 이미 머리 위에 있으니 대를 짧게 써서 천이 머리 바로 위에 오게 한다
+          PixelArt.umbrella(c, g.x, g.y, st.under ? -.22 : -.45, View.HERO_PX, 'navy', 5);
         } else if (o && o.on) {
           View.shadow(c, o.x, 343, 18);
           if (RAIN_PAL[o.who]) { var P = RAIN_PAL[o.who]; View.box(c, o.x - 20, 236, 40, 106, P.fill, '#55505a', 2); }

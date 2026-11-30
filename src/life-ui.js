@@ -116,8 +116,8 @@ var UI = (function () {
     }
     if (sh.wallet) setHTML($('hudWallet'), img('coin', 2) + '<b>' + esc(Life.won(v.wallet)) + '</b>');
     if (sh.food) {
-      var f = v.food || { dry: 0, wet: 0 };
-      setHTML($('hudFood'), img('bowl', 2) + '<b class="' + (f.dry + f.wet <= 2 ? 'bad' : '') + '">' + esc(f.dry + '끼') + '</b>' + (f.wet ? '<small class="wet">' + esc('습식 ' + f.wet) + '</small>' : ''));
+      var f = v.food || { dry: 0, wet: 0 }, fp = f.premium || 0;
+      setHTML($('hudFood'), img('bowl', 2) + '<b class="' + (f.dry + f.wet + fp <= 2 ? 'bad' : '') + '">' + esc(f.dry + '끼') + '</b>' + (f.wet ? '<small class="wet">' + esc('습식 ' + f.wet) + '</small>' : '') + (fp ? '<small class="wet">' + esc('화식 ' + fp) + '</small>' : ''));
     }
     if (sh.energy) {
       var e = $('hudEnergy'), cells = '';
@@ -141,20 +141,22 @@ var UI = (function () {
 
   // ---------- 타자 (대화창과 검은 화면이 함께 쓴다) ----------
   var T = null;
-  function typeText(el, text, done, speed) {
+  // fin: 글자가 다 찍힌 순간 (끝까지 기다렸든 눌러서 넘겼든) 한 번 불린다
+  function typeText(el, text, done, speed, fin) {
     if (T) clearInterval(T.timer);
-    T = { el: el, text: text, i: 0, done: done, finished: false, t0: Date.now() };
+    T = { el: el, text: text, i: 0, done: done, fin: fin, finished: false, t0: Date.now() };
     el.textContent = '';
     var me = T;
     T.timer = setInterval(function () {
       me.i++;
       me.el.textContent = me.text.slice(0, me.i);
-      if (me.i >= me.text.length) { clearInterval(me.timer); me.finished = true; }
+      if (me.i >= me.text.length) { clearInterval(me.timer); me.finished = true; if (me.fin) me.fin(); }
     }, speed || 30);
   }
   function advance() {
     if (!T || Date.now() - T.t0 < 90) return false;
-    if (!T.finished) { clearInterval(T.timer); T.el.textContent = T.text; T.finished = true; return true; }
+    if (!T.finished) { clearInterval(T.timer); T.el.textContent = T.text; T.finished = true; if (T.fin) T.fin(); return true; }
+    if (T.hold) return false; // 대답을 고르는 줄은 눌러도 넘어가지 않는다
     var d = T.done; T = null; d(); return true;
   }
 
@@ -192,6 +194,41 @@ var UI = (function () {
     }).then(end, function (e) { end(); throw e; });
   }
   function talking() { return !$('dialogue').hidden; }
+
+  // ---------- 대답 고르기 ----------
+  // 묻는 한 줄(line)이 다 찍히면 그 아래에 내 대답(options)이 뜬다. 하나를 누르면 그 번호를 돌려준다.
+  // 대답은 내가 하는 말이다. 행동은 괄호로 적는다: '(문을 닫는다)'.
+  function choose(line, options) {
+    if (typeof line === 'string') line = { who: 'me', text: line };
+    sayDepth++;
+    function end() { sayDepth--; if (!sayDepth) $('dialogue').hidden = true; }
+    return queued(function () {
+      return new Promise(function (resolve) {
+        var box = $('dialogue'), picks = $('dialogPicks'), info = who(line) || {};
+        box.hidden = false; box.classList.add('choosing');
+        $('speaker').textContent = info.name || '';
+        box.classList.toggle('no-face', !info.face);
+        if (info.face) drawFace($('portrait'), info.face);
+        picks.innerHTML = ''; picks.hidden = true;
+        function done(i) {
+          picks.onclick = null; document.removeEventListener('keydown', key);
+          picks.innerHTML = ''; picks.hidden = true; box.classList.remove('choosing');
+          if (T) { clearInterval(T.timer); T = null; }
+          sfx('tap'); resolve(i);
+        }
+        function key(e) { var n = +e.key; if (!picks.hidden && n >= 1 && n <= options.length) { e.preventDefault(); done(n - 1); } }
+        function show() {
+          picks.innerHTML = options.map(function (o, i) { return '<button type="button" data-pick="' + i + '">' + esc(o) + '</button>'; }).join('');
+          picks.hidden = false;
+          var at = Date.now(); // 글자를 넘기려고 누른 손가락이 막 뜬 대답을 잘못 누르지 않게, 뜬 직후 잠깐은 받지 않는다
+          picks.onclick = function (e) { var b = e.target.closest && e.target.closest('[data-pick]'); if (b && Date.now() - at > 250) done(+b.dataset.pick); };
+          document.addEventListener('keydown', key);
+        }
+        typeText($('speech'), line.text, function () {}, line.slow ? 60 : 30, show);
+        T.hold = true;
+      });
+    }).then(function (i) { end(); return i; }, function (e) { end(); throw e; });
+  }
 
   // ---------- 검은 화면 ----------
   function black(lines, opts) {
@@ -258,8 +295,8 @@ var UI = (function () {
     var pend = t.earned.filter(function (e) { return e.key === 'pending'; }).map(function (e) { return line(Story.PRODUCT[e.product], wonSigned(e.amount), 'plus', e.id === 'referral' ? '동기 소개' : clientName(e.id)); }).join('')
       + t.cancels.map(function (x) { return line(clientName(x.id), wonSigned(-x.amount), 'minus', Story.CANCEL_SHORT[x.why]); }).join('')
       + t.lost.map(function (l) { return line(clientName(l.id), '0원', 'minus', Story.LOST[l.why]); }).join('');
-    if (pend) pend += line('5/8에 들어올 수수료', Life.won(Life.pendingTotal(s)), '');
-    h += sec('sticker', '들어올 수수료', pend);
+    if (pend) pend += line('5/8에 들어올 계약 수당', Life.won(Life.pendingTotal(s)), '');
+    h += sec('sticker', '들어올 계약 수당', pend);
     h += sec('coin', '쓴 돈', t.spent.map(function (sp) { return line((sp.item === 'bill' ? Story.BILL[sp.bill].name : Story.ITEM[sp.item]) + (sp.card ? ' (신용카드)' : ''), wonSigned(-sp.amount), 'minus'); }).join(''));
     h += sec('heart', Life.josa(s.cat, 'of') + ' 마음', t.hearts.map(function (x) { return line(Story.HEART[x.key], sign(x.delta), x.delta > 0 ? 'plus' : 'minus'); }).join('') +
       '<div class="r-stickers">' + (function () { var o = ''; for (var i = 0; i < Life.MAX; i++) o += img(i < s.hearts ? 'heart' : 'heartEmpty', 1); return o; }()) + '</div>');
@@ -335,7 +372,7 @@ var UI = (function () {
   return {
     init: init, sfx: sfx, setMuted: setMuted, isMuted: function () { return muted; }, audio: audio,
     hud: hud, hudReset: hudReset, float: float,
-    say: say, talking: talking, setSpeakers: setSpeakers, advance: advance,
+    say: say, choose: choose, talking: talking, setSpeakers: setSpeakers, advance: advance,
     black: black, blackOn: blackOn, blackOff: blackOff,
     phoneWait: phoneWait, phoneAsk: phoneAsk, phoneOpen: phoneOpen, phoneClose: phoneClose, phoneSetClock: phoneSetClock, ring: ring,
     point: point, placePointer: placePointer, chips: chips,

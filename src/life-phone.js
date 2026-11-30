@@ -1,7 +1,7 @@
 /* 휴대폰: 실제로 쓰는 앱 다섯 개만 있다. 메시지, 전화, 카메라, 사진, 은행.
    - 메시지는 사람마다 한 방에 쌓인다. 기록은 게임 상태(s.phone)에 저장되어 이어 하기에도 남는다.
    - 사진은 사진첩에서 대화방으로 끌어다 놓으면 보내진다.
-   - 은행은 잔액, 나갈 돈, 들어올 수수료를 보여 주고, 요금이 모자랄 때 고르는 자리가 된다.
+   - 은행은 잔액, 나갈 돈, 들어올 계약 수당을 보여 주고, 요금이 모자랄 때 고르는 자리가 된다.
    게임 쪽 일(누가 답장하는지, 사진을 찍으면 무엇이 남는지)은 setHooks로 받은 함수가 정한다. */
 var Phone = (function () {
   'use strict';
@@ -15,9 +15,12 @@ var Phone = (function () {
     { id: 'call', name: '전화', bg: '#34c759', svg: '<path d="M7 3.5l3 3.6-1.8 2.2c1 2.2 2.6 3.9 4.6 4.8l2.2-1.8 3.5 3-1.6 3.2C10.6 18.2 5.8 13.4 3.5 6.8z" fill="#fff"/>' },
     { id: 'camera', name: '카메라', bg: 'linear-gradient(#d9dadc,#9a9ca0)', svg: '<rect x="3" y="7" width="18" height="12" rx="2" fill="#2c2c2e"/><rect x="8" y="5" width="8" height="3" rx="1" fill="#2c2c2e"/><circle cx="12" cy="13" r="4" fill="#5a5a5e" stroke="#c7c7cc" stroke-width="1.5"/>' },
     { id: 'photo', name: '사진', bg: '#fff', svg: '<g transform="translate(12 12)"><ellipse rx="3" ry="6" cy="-4" fill="#f9c440"/><ellipse rx="3" ry="6" cy="-4" fill="#f57b39" transform="rotate(60)"/><ellipse rx="3" ry="6" cy="-4" fill="#e9428a" transform="rotate(120)"/><ellipse rx="3" ry="6" cy="-4" fill="#9a5ce6" transform="rotate(180)"/><ellipse rx="3" ry="6" cy="-4" fill="#3d9bf0" transform="rotate(240)"/><ellipse rx="3" ry="6" cy="-4" fill="#4cc764" transform="rotate(300)"/></g>' },
+    // 달력과 쇼핑의 아이콘 그림은 ChatGPT가 만든다 (assets/v7/v7-app-icons.png). 오기 전까지는 글자만 쓴다.
+    { id: 'cal', name: '달력', bg: '#fff', text: true },
+    { id: 'shop', name: '쇼핑', bg: 'linear-gradient(#ff8a4c,#f25c2a)', text: '쇼핑' },
     { id: 'bank', name: '은행', bg: 'linear-gradient(#2f6fd6,#1d4fa8)', svg: '<path d="M4 9.5L12 5l8 4.5z" fill="#fff"/><rect x="5.5" y="10.5" width="2.2" height="6" fill="#fff"/><rect x="10.9" y="10.5" width="2.2" height="6" fill="#fff"/><rect x="16.3" y="10.5" width="2.2" height="6" fill="#fff"/><rect x="4" y="17.5" width="16" height="2" fill="#fff"/>' }
   ];
-  var VIEWS = ['iosHome', 'iosList', 'iosThread', 'iosAsk', 'iosCalls', 'iosCam', 'iosPhotos', 'iosBank', 'iosCall'];
+  var VIEWS = ['iosHome', 'iosList', 'iosThread', 'iosAsk', 'iosCalls', 'iosCam', 'iosPhotos', 'iosBank', 'iosCall', 'iosCal', 'iosShop'];
 
   // log: { c(대화방 이름), ymd: [년, 월, 일], time('오후 7:05'), dir: 'in' | 'out', text, photo(사진 id), u(안 읽음), old(게임 전부터 쌓여 있던 글) }
   // calls: { c, ymd, time, kind: 'missed' | 'in' | 'out', n, seen }
@@ -32,9 +35,13 @@ var Phone = (function () {
     focus: function () { return { x: 320, y: 260 }; },
     shot: function () { return null; },                   // → { id } 사진을 남겼으면
     bank: function () { return null; },
+    repay: null,                                          // (borrow|loan|card) → { ok, amount } 미리 갚기
     cash: function () { return false; },
     canCall: function () { return false; },
-    call: null                                            // (c) → Promise (전화 한 통의 이야기)
+    contacts: null,                                       // () → 전화 앱 연락처에 보일 이름들
+    call: null,                                           // (c) → Promise (전화 한 통의 이야기)
+    state: function () { return null; },                  // 게임 상태 (달력, 쇼핑)
+    ordered: null                                         // (item, r) 쇼핑 앱에서 주문했을 때
   };
   function setHooks(h) { for (var k in h) H[k] = h[k]; }
 
@@ -65,6 +72,7 @@ var Phone = (function () {
     if (id !== 'iosCam') camStop();
   }
   // 대화방 목록: 가장 최근 글이 온 방부터 (날짜와 시각으로, 같으면 나중에 들어온 글)
+  function hasRoom(c) { return P.log.some(function (m) { return m.c === c && vis(m); }); }
   function convs() {
     var best = {};
     P.log.forEach(function (m, i) {
@@ -114,9 +122,12 @@ var Phone = (function () {
   function home() {
     P.view = 'home';
     var counts = { msg: unreadAll(), call: missed() };
+    counts.shop = H.state && H.state() ? Life.STORE && Object.keys(Life.STORE).filter(function (k) { return isNew(H.state(), k) && !Life.storeBlock(H.state(), k); }).length : 0;
     $('iosHome').innerHTML = APPS.map(function (a) {
       var off = a.id === 'camera' && !H.canCamera();
-      return '<button class="ios-app-icon' + (off ? ' off' : '') + '" data-app="' + a.id + '"><span class="glyph" style="background:' + a.bg + '"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">' + a.svg + '</svg></span>' + esc(a.name) + (counts[a.id] ? '<b>' + counts[a.id] + '</b>' : '') + '</button>';
+      var glyph = a.svg ? '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">' + a.svg + '</svg>'
+        : a.text === true ? '<span class="cal-glyph"><small>' + esc(WD[todayDate().getDay()]) + '요일</small>' + todayDate().getDate() + '</span>' : '<span class="txt-glyph">' + esc(a.text) + '</span>';
+      return '<button class="ios-app-icon' + (off ? ' off' : '') + '" data-app="' + a.id + '"><span class="glyph" style="background:' + a.bg + '">' + glyph + '</span>' + esc(a.name) + (counts[a.id] ? '<b>' + counts[a.id] + '</b>' : '') + '</button>';
     }).join('');
     show('iosHome');
   }
@@ -194,6 +205,8 @@ var Phone = (function () {
     else if (P.view === 'thread') thread(P.conv, true);
     else if (P.view === 'calls') calls();
     else if (P.view === 'bank') bank();
+    else if (P.view === 'cal') calApp();
+    else if (P.view === 'shop') shopApp();
   }
   function setClock(c) { P.clock = c; $('iosTime').textContent = c; }
 
@@ -206,7 +219,7 @@ var Phone = (function () {
     $('phone').hidden = false;
     sfx('tap');
     if (P.rings) { incomingScreen(); return; }
-    if (view === 'camera') camera(); else if (view === 'bank') bank(); else home();
+    if (view === 'camera') camera(); else if (view === 'bank') bank(); else if (view === 'cal') { CAL_SEL = null; calApp(); } else home();
   }
   function close() {
     if (P.ask) { askEnd(); return; }
@@ -214,6 +227,7 @@ var Phone = (function () {
     if (P.bank && P.bank.must) return;                    // 보내기로 한 돈은 보내야 닫힌다
     if (P.bank && P.bank.resolve) { var r = P.bank.resolve, how = P.bankPick || 'leave', o = P.bank.o; P.bank = null; if (!P.bankPick && o && o.pay) o.pay('leave'); r(how); }
     P.bankPick = null; P.bank = null;
+    if (SHOP_WAIT) shopDone('leave');                     // 원피스 화면을 그냥 닫았다
     camStop(); viewerClose();
     $('phone').hidden = true; P.tray = false; P.sel = null;
     var done = P.waits.filter(function (w) { return w.read && (!w.replies || w.reply != null || w.optional); });
@@ -375,7 +389,7 @@ var Phone = (function () {
     el('iosCam').innerHTML = '<div class="ios-nav dark"><button data-nav="home">‹</button><span>사진</span><span></span></div><div class="cam-view"><canvas id="camView" width="' + CW * 2 + '" height="' + CH * 2 + '"></canvas><i class="cam-flash" id="camFlash"></i></div>' +
       '<div class="cam-bar"><button class="cam-last" data-app="photo">' + (last ? photoImg(last.id) : '') + '</button><button class="cam-shutter" data-shutter="1" aria-label="찍기"></button><span></span></div>';
     show('iosCam');
-    P.cam = { raf: 0 };
+    P.cam = { raf: 0 }; G.bare = true; // 뒤의 게임 화면을 안내 표시 없이 그린다
     if (H.camOpen) H.camOpen();
     (function loop() {
       if (!P.cam) return;
@@ -389,7 +403,7 @@ var Phone = (function () {
       P.cam.raf = requestAnimationFrame(loop);
     }());
   }
-  function camStop() { if (P.cam) { cancelAnimationFrame(P.cam.raf); P.cam = null; } }
+  function camStop() { if (P.cam) { cancelAnimationFrame(P.cam.raf); P.cam = null; } G.bare = false; }
   function shoot() {
     var cv = $('camView'); if (!cv) return;
     var meta = H.shot(); if (!meta) { nudge('camera'); return; }
@@ -495,15 +509,30 @@ var Phone = (function () {
       return '<div class="bank-row' + (hot ? ' hot' : '') + (o.status === 'paid' || o.status === 'sent' ? ' done' : '') + '"><span class="d">' + esc(o.date) + '</span><span class="n">' + esc(o.name) + '<small class="st ' + o.status + '">' + esc(STATUS[o.status] || '') + '</small></span><b>' + won(o.amount) + '</b>' +
         (hot ? '<div class="bank-pick">' + (B.canCash ? '<button data-bank="cash">현금서비스로 채우기</button>' : '') + '<button data-bank="leave" class="plain">그냥 두기</button></div>' : '') + '</div>';
     }).join('');
-    var borrowed = m.borrowed.map(function (b) { return '<div class="bank-row"><span class="d">' + esc(b.when) + '</span><span class="n">' + esc(b.name) + '<small>' + esc(b.note || '') + '</small></span><b>' + won(b.amount) + '</b></div>'; }).join('');
+    var borrowed = m.borrowed.map(function (b) {
+      var can = b.early && !B.unpaid && !B.transfer && !P.bankPick;
+      return '<div class="bank-row"><span class="d">' + esc(b.when) + '</span><span class="n">' + esc(b.name) + '<small>' + esc(b.note || '') + '</small></span><b>' + won(b.amount) + '</b>' +
+        (can ? '<div class="bank-pick"><button data-bank="early:' + b.id + '" class="plain">지금 갚기 ' + won(b.early) + '</button></div>' : '') + '</div>';
+    }).join('');
     var html = '<div class="ios-nav"><button data-nav="home">‹</button><span></span><span></span></div>' +
       '<div class="bank-card"><small>입출금 통장</small><strong>' + won(m.wallet) + '</strong></div><div class="ios-scroll">' +
       '<h5>이번 달 나갈 돈</h5>' + rows +
-      (m.pending ? '<h5>들어올 돈</h5><div class="bank-row"><span class="d">5/8</span><span class="n">수수료<small>예정</small></span><b>' + won(m.pending) + '</b></div>' : '') +
-      (m.lost ? '<div class="bank-row lost"><span class="d"></span><span class="n">철회·취소로 빠진 수수료</span><b>−' + won(m.lost) + '</b></div>' : '') +
+      (m.pending ? '<h5>들어올 돈</h5><div class="bank-row"><span class="d">5/8</span><span class="n">계약 수당<small>예정</small></span><b>' + won(m.pending) + '</b></div>' : '') +
+      (m.lost ? '<div class="bank-row lost"><span class="d"></span><span class="n">취소된 계약 몫으로 빠진 수당</span><b>−' + won(m.lost) + '</b></div>' : '') +
       (borrowed ? '<h5>갚을 돈</h5>' + borrowed : '') +
       (m.canCash && !B.unpaid && !B.transfer && !P.bankPick ? '<button class="bank-ad" data-bank="ad"><b>카드 현금서비스</b><span>지금 바로 ' + won(m.cash) + ' 입금</span></button>' : '') +
       '</div>';
+    if (B.early) {
+      var e = m.borrowed.filter(function (x) { return x.id === B.early; })[0];
+      if (e) {
+        var lack = m.wallet < e.early;
+        html += '<div class="bank-sheet"><p><b>' + esc(e.name) + ' 지금 갚기</b></p><p class="big">' + won(e.early) + '</p>' +
+          (e.id === 'loan' ? '<p class="fine">빌린 ' + won(e.early - e.interest) + ' + 오늘까지 이자 ' + won(e.interest) + '</p>' : '') +
+          '<p class="fine">통장 잔액 ' + won(m.wallet) + (lack ? '' : ' → ' + won(m.wallet - e.early)) + '</p>' +
+          (lack ? '<p class="fine warn">잔액이 모자랍니다.</p>' : '<button data-bank="repay:' + e.id + '">갚기</button>') +
+          '<button data-bank="earlyClose" class="plain">닫기</button></div>';
+      }
+    }
     if (B.ad) html += '<div class="bank-sheet"><p><b>카드 현금서비스</b></p><p class="big">' + won(m.cash) + '</p><p class="fine">다음 카드값에 이자가 붙어서 나갑니다.</p><button data-bank="take">받기</button><button data-bank="adClose" class="plain">닫기</button></div>';
     if (B.transfer && !P.bankPick) {
       var t = B.transfer, short = m.wallet < t.amount;
@@ -548,6 +577,9 @@ var Phone = (function () {
     if (a === 'ad') { P.bank = { ad: true }; bank(); return; }
     if (a === 'adClose') { P.bank = null; bank(); return; }
     if (a === 'take') { H.cash(); sfx('coin'); P.bank = null; bank(); return; }
+    if (a.indexOf('early:') === 0) { P.bank = { early: a.slice(6) }; bank(); return; }
+    if (a === 'earlyClose') { P.bank = null; bank(); return; }
+    if (a.indexOf('repay:') === 0) { var r = H.repay && H.repay(a.slice(6)); if (r && r.ok) sfx('coin'); else sfx('bad'); P.bank = null; bank(); return; }
     var how = a === 'cash' || a === 'cashSend' ? 'cash' : a === 'send' ? 'pay' : a === 'leave' ? 'leave' : null;
     if (!how || !B.resolve) return;
     P.bankPick = how; B.must = false;
@@ -557,6 +589,118 @@ var Phone = (function () {
     setTimeout(function () { if (P.bank === B) close(); }, 1100);
   }
 
+  // ---------- 달력: 낼 돈, 들어올 돈, 약속이 날짜 칸에 ----------
+  // 맨 위에는 '5/8 계약 수당이 들어오기 전까지 쓸 수 있는 돈'. 날짜를 누르면 그날 일이 아래에 뜬다.
+  function todayDate() { var y = today(); return new Date(y[0], y[1] - 1, y[2]); }
+  var CAL_SEL = null;
+  function dayOf(date) { // '4/24' → 게임 날짜 번호
+    for (var i = 0; i < Life.DAYS.length; i++) if (Life.DAYS[i].date === date) return i;
+    return -1;
+  }
+  function schedule(s) {
+    var E = [], D = Life.DAYS.length - 1, B = Story.BILL;
+    Life.BILLS.forEach(function (b) {
+      var st = s.bills[b.id];
+      if (st === 'deferred') { E.push({ day: b.due, kind: 'out', text: B[b.id].name + ' → 5/8로 미룸', amount: b.amount, done: true }); E.push({ day: D, kind: 'out', text: B[b.id].name + ' (미룬 것)', amount: b.amount }); }
+      else if (st === 'late') { E.push({ day: b.due, kind: 'out', text: B[b.id].name + ' 미출금', amount: b.amount, done: true, warn: true }); E.push({ day: D, kind: 'out', text: B[b.id].name + ' + 연체료', amount: b.amount + (b.lateFee || 0) }); }
+      else E.push({ day: b.due, kind: 'out', text: B[b.id].name, amount: b.amount, done: st === 'paid' });
+    });
+    if (s.vet && s.vet.day !== null && s.vet.day !== undefined) E.push({ day: s.vet.day, kind: 'out', text: '동물병원' + (s.vet.card ? ' (카드)' : ''), amount: s.vet.amount, done: true });
+    // 지나간 날 쓴 돈 (요금과 병원비는 위에 따로 적었다)
+    (s.ledger || []).concat(s.today ? [s.today] : []).forEach(function (t) {
+      var n = (t.spent || []).filter(function (x) { return x.item !== 'bill' && x.item !== 'vet' && x.item.indexOf('repay_') !== 0; }).reduce(function (a, x) { return a + x.amount; }, 0);
+      if (n) E.push({ day: t.day, kind: 'out', text: '그 밖에 쓴 돈', amount: n, done: true, small: true });
+      (t.spent || []).forEach(function (x) { if (x.item.indexOf('repay_') === 0) E.push({ day: t.day, kind: 'out', text: Story.ITEM[x.item], amount: x.amount, done: true }); });
+    });
+    if (s.loan) E.push({ day: D, kind: 'out', text: '현금서비스 갚기 (이자 포함)', amount: s.loan.amount + Life.loanInterest(s) });
+    if (s.borrowed && !s.borrowed.back) E.push({ day: D, kind: 'out', text: (Story.CONTACT[s.borrowed.who] || '') + '께 갚기', amount: s.borrowed.amount });
+    if (s.card && s.card.amount && !s.card.back) E.push({ day: D, kind: 'out', text: '신용카드 값', amount: s.card.amount });
+    var m = Life.untilPayday(s);
+    E.push({ day: D, kind: 'in', text: '첫 달 계약 수당' + (s.contracts >= Life.GOAL ? '과 정착지원금' : '') + ' (세금 3.3% 뺀 돈)', amount: s.paid ? s.paid.net : m.payIn, done: !!s.paid });
+    (s.orders || []).forEach(function (o) { E.push({ day: o.day + 1, kind: 'appt', text: '택배: ' + (Story.ITEM[o.item] || o.item), done: o.got }); });
+    // 약속 (냉장고 달력과 같은 것)
+    Home.calRows(s, true).forEach(function (r) { var d = dayOf(r.date); if (d >= 0) E.push({ day: d, kind: 'appt', text: r.text }); });
+    Life.DAYS.forEach(function (d, i) { if (d.holiday) E.push({ day: i, kind: 'appt', text: d.holiday }); });
+    return E;
+  }
+  function calApp() {
+    P.view = 'cal';
+    var s = H.state && H.state(); if (!s) { nudge('cal'); return; }
+    var E = schedule(s), m = Life.untilPayday(s), D = Life.DAYS.length - 1, sel = CAL_SEL === null ? s.day : CAL_SEL;
+    var left = D - s.day;
+    var head = '<div class="cal-card' + (m.spendable < 0 ? ' short' : '') + '"><small>5/8 계약 수당 들어오기 전까지 쓸 수 있는 돈</small><strong>' + (m.spendable < 0 ? '−' : '') + won(Math.abs(m.spendable)) + '</strong>' +
+      '<span>통장 ' + won(m.wallet) + (m.before ? ' − 남은 요금 ' + won(m.before) : '') + '</span>' +
+      (s.paid ? '' : '<span>5/8까지 ' + left + '일' + (m.spendable > 0 && left > 0 ? ' · 하루 ' + won(Math.floor(m.spendable / left / 100) * 100) + '꼴' : '') + '</span>') + '</div>';
+    // 4/13(월)부터 5/10(일)까지 네 주
+    var cells = '', start = 1;
+    for (var w = 0; w < 4; w++) for (var k = 0; k < 7; k++) {
+      var d = start + w * 7 + k, info = Life.DAYS[d], label = info ? info.date.split('/')[1] : String(d - D + 8);
+      var es = E.filter(function (e) { return e.day === d; }), dots = '';
+      if (es.some(function (e) { return e.kind === 'out' && !e.small; })) dots += '<i class="o"></i>';
+      if (es.some(function (e) { return e.kind === 'in'; })) dots += '<i class="n"></i>';
+      if (es.some(function (e) { return e.kind === 'appt'; })) dots += '<i class="a"></i>';
+      var cls = (d === s.day ? ' today' : '') + (d < s.day ? ' past' : '') + (!info ? ' out' : '') + (d === sel ? ' sel' : '') + (k >= 5 || (info && info.kind === 'off') ? ' off' : '') + (d === D ? ' pay' : '');
+      cells += '<button class="cal-cell' + cls + '"' + (info ? ' data-calday="' + d + '"' : '') + '><span>' + (label === '1' || (w === 0 && k === 0) ? (info ? info.date.split('/')[0] + '/' : '') + label : label) + '</span><em>' + dots + '</em></button>';
+    }
+    function rowsOf(d) {
+      return E.filter(function (e) { return e.day === d; }).sort(function (a, b) { return ({ in: 0, out: 1, appt: 2 }[a.kind]) - ({ in: 0, out: 1, appt: 2 }[b.kind]); }).map(function (e) {
+        return '<div class="bank-row cal-row ' + e.kind + (e.done ? ' done' : '') + '"><span class="d"><i class="' + (e.kind === 'out' ? 'o' : e.kind === 'in' ? 'n' : 'a') + '"></i></span><span class="n">' + esc(e.text) + '</span><b>' + (e.amount !== undefined ? (e.kind === 'in' ? '+' : '−') + won(e.amount) : '') + '</b></div>';
+      }).join('');
+    }
+    function dayHead(d) { var i = Life.DAYS[d]; return '<h5>' + esc(i.date + ' (' + i.wd + ')' + (d === s.day ? ' 오늘' : '') + (d === D ? ' · 계약 수당 들어오는 날' : '')) + '</h5>'; }
+    var left5 = s.paid ? '' : '<div class="bank-row cal-row' + (m.after < 0 ? ' warn' : '') + '"><span class="d"></span><span class="n">더 안 쓰면 5/8 저녁에 남는 돈</span><b>' + (m.after < 0 ? '−' : '') + won(Math.abs(m.after)) + '</b></div>';
+    el('iosCal').className = 'ios-app ios-bank ios-cal';
+    el('iosCal').innerHTML = '<div class="ios-nav"><button data-nav="home">‹</button><span>달력</span><span></span></div><div class="ios-scroll">' + head +
+      '<div class="cal-grid"><b>월</b><b>화</b><b>수</b><b>목</b><b>금</b><b class="off">토</b><b class="off">일</b>' + cells + '</div>' +
+      dayHead(sel) + (rowsOf(sel) || '<p class="cal-none">적어 둔 일이 없어요.</p>') + (sel === D ? left5 : '') +
+      (sel !== D ? dayHead(D) + rowsOf(D) + left5 : '') +
+      '</div>';
+    show('iosCal');
+  }
+
+  // ---------- 쇼핑: 동네 슈퍼에 없는 물건. 신상이 주마다 들어온다 ----------
+  // 물건 그림은 ChatGPT가 만든다. 오기 전까지는 회색 칸에 이름만 쓴다.
+  var SHOP_SEL = null, SHOP_WAIT = null;
+  function isNew(s, k) { var it = Life.STORE[k]; return !!it && s.day >= it.from && s.day <= it.from + 2; }
+  function shopApp() {
+    P.view = 'shop';
+    var s = H.state && H.state(); if (!s) { nudge('shop'); return; }
+    var m = Life.untilPayday(s);
+    var items = Object.keys(Life.STORE).filter(function (k) { return Life.storeShown(s, k); });
+    var rows = items.map(function (k) {
+      var it = Life.STORE[k], why = Life.storeBlock(s, k), D = Story.STORE[k];
+      var state = Life.ordered(s, k) ? '내일 도착' : why === 'owned' ? '샀어요' : '';
+      return '<button class="shop-row' + (why ? ' done' : '') + '" data-shop="' + k + '"><span class="shop-pic">' + esc(D.pic) + '</span><span class="n"><b>' + esc(D.name) + '</b>' + (isNew(s, k) ? '<em>신상</em>' : '') + '<small>' + esc(D.line) + '</small></span><span class="p">' + won(it.price) + (state ? '<small>' + state + '</small>' : '') + '</span></button>';
+    }).join('') || '<p class="cal-none">지금은 볼 만한 물건이 없어요.</p>';
+    var html = '<div class="ios-nav"><button data-nav="home">‹</button><span></span><span></span></div><div class="ios-title">쇼핑</div>' +
+      '<div class="shop-money' + (m.spendable < 0 ? ' short' : '') + '">5/8 전까지 쓸 수 있는 돈 <b>' + (m.spendable < 0 ? '−' : '') + won(Math.abs(m.spendable)) + '</b></div><div class="ios-scroll">' + rows + '</div>';
+    var k = SHOP_SEL;
+    if (k && Life.STORE[k]) {
+      var it = Life.STORE[k], D = Story.STORE[k], why = Life.storeBlock(s, k), card = s.wallet < it.price;
+      html += '<div class="bank-sheet shop-sheet"><span class="shop-pic big">' + esc(D.pic) + '</span><p><b>' + esc(D.name) + '</b></p><p class="big">' + won(it.price) + '</p>' +
+        D.desc.map(function (l) { return '<p class="fine">' + esc(l) + '</p>'; }).join('') +
+        (why ? '<p class="fine">' + (why === 'owned' ? (Life.ordered(s, k) ? '주문했어요. 내일 문 앞에 와요.' : '이미 있어요.') : '지금은 살 수 없어요.') + '</p>'
+          : (card ? '<p class="fine warn">통장 잔액이 모자라 신용카드로 결제돼요. 카드값 ' + won(it.price) + '은 5/8에 나가요.</p><p class="fine warn">더 안 쓰면 5/8 저녁에 남는 돈 ' + signed(m.after) + ' → ' + signed(m.after - it.price) + '</p>'
+            : '<p class="fine warn">5/8 전까지 쓸 수 있는 돈 ' + signed(m.spendable) + ' → ' + signed(m.spendable - it.price) + '</p>') +
+          '<button data-buy="' + k + '">' + (card ? '카드로 주문하기' : '주문하기') + ' · 내일 도착</button>') +
+        '<button data-buy="close" class="plain">닫기</button></div>';
+    }
+    el('iosShop').className = 'ios-app ios-bank ios-shop';
+    el('iosShop').innerHTML = html;
+    show('iosShop');
+  }
+  // 이야기에서 쇼핑 앱을 그 물건 화면으로 바로 연다 (영화 약속 뒤의 원피스). 주문하면 'buy', 닫으면 'leave'
+  function signed(n) { return (n < 0 ? '−' : '') + won(Math.abs(n)); }
+  function shopItem(k) {
+    return new Promise(function (resolve) {
+      SHOP_SEL = k; SHOP_WAIT = { item: k, resolve: resolve };
+      ring(false); UI.point(null);
+      if ($('phone').hidden) { $('phone').hidden = false; sfx('tap'); }
+      shopApp();
+    });
+  }
+  function shopDone(how) { var w = SHOP_WAIT; SHOP_WAIT = null; if (w) w.resolve(how); }
+
   // ---------- 전화 ----------
   function calls() {
     P.view = 'calls';
@@ -564,7 +708,11 @@ var Phone = (function () {
     var rows = P.calls.filter(vis).reverse().map(function (x) {
       return '<button class="ios-row call-row" data-call="' + esc(x.c) + '">' + avatar(x.c) + '<span><span class="who' + (x.kind === 'missed' ? ' missed' : '') + '">' + esc(x.c) + (x.n > 1 ? ' (' + x.n + ')' : '') + '<small>' + esc(shortDate(x.ymd)) + '</small></span><span class="pre">' + esc({ missed: '부재중 전화', in: '받은 전화', out: '건 전화' }[x.kind]) + '</span></span></button>';
     }).join('');
-    el('iosCalls').innerHTML = '<div class="ios-nav"><button data-nav="home">‹</button><span></span><span></span></div><div class="ios-title">최근 기록</div><div class="ios-scroll">' + rows + '</div>';
+    var book = (H.contacts ? H.contacts() : []).map(function (c) {
+      return '<button class="ios-row call-row" data-call="' + esc(c) + '">' + avatar(c) + '<span><span class="who">' + esc(c) + '</span><span class="pre">' + (H.canCall(c) ? '전화 걸기' : '지금은 걸 수 없어요') + '</span></span></button>';
+    }).join('');
+    el('iosCalls').innerHTML = '<div class="ios-nav"><button data-nav="home">‹</button><span></span><span></span></div><div class="ios-scroll">' +
+      (book ? '<div class="ios-title">연락처</div>' + book : '') + '<div class="ios-title">최근 기록</div>' + rows + '</div>';
     show('iosCalls');
     badge();
   }
@@ -670,6 +818,20 @@ var Phone = (function () {
       else if (d.app === 'camera') camera();
       else if (d.app === 'photo') { sfx('tap'); photos(); }
       else if (d.app === 'bank') { sfx('tap'); bank(); }
+      else if (d.app === 'cal') { sfx('tap'); CAL_SEL = null; calApp(); }
+      else if (d.app === 'shop') { sfx('tap'); SHOP_SEL = null; shopApp(); }
+      return;
+    }
+    if (d.calday != null) { sfx('tap'); CAL_SEL = +d.calday; calApp(); return; }
+    if (d.shop) { sfx('tap'); SHOP_SEL = d.shop; shopApp(); return; }
+    if (d.buy) {
+      var st = H.state && H.state();
+      if (d.buy === 'close') { sfx('tap'); var was = SHOP_SEL; SHOP_SEL = null; shopApp(); if (SHOP_WAIT && SHOP_WAIT.item === was) { shopDone('leave'); setTimeout(close, 300); } return; }
+      var r = st && Life.order(st, d.buy);
+      if (!r || !r.ok) { sfx('bad'); return; }
+      sfx(r.card ? 'tap' : 'coin'); if (H.ordered) H.ordered(d.buy, r);
+      SHOP_SEL = null; shopApp();
+      if (SHOP_WAIT && SHOP_WAIT.item === d.buy) { shopDone('buy'); setTimeout(close, 1100); }
       return;
     }
     if (d.nav === 'home') { if (P.bank && P.bank.must) return; sfx('tap'); home(); return; }
@@ -697,6 +859,7 @@ var Phone = (function () {
     $('phone').addEventListener('pointerdown', dragStart);
     $('iosHomebar').addEventListener('click', function (e) { e.stopPropagation(); if (P.bank && P.bank.must) return; if (P.call && P.call.screen) return; if ($('phone').hidden) return; if (P.view !== 'home' && !P.ask) { sfx('tap'); home(); return; } close(); });
     $('phoneButton').addEventListener('click', function () { open(); });
+    $('hudWallet').addEventListener('click', function () { if (H.state && H.state()) open('cal'); }); // 돈을 누르면 달력 (5/8까지 쓸 수 있는 돈)
   }
 
   // ---------- 저장과 불러오기 ----------
@@ -721,7 +884,7 @@ var Phone = (function () {
 
   return {
     init: init, setHooks: setHooks, wait: wait, drop: drop, ask: ask, open: open, close: close, afterClose: afterClose, setClock: setClock,
-    bankUnpaid: bankUnpaid, bankTransfer: bankTransfer, incoming: incoming, callStart: callStart, callEnd: callEnd, callPick: callPick, talking: talking,
+    bankUnpaid: bankUnpaid, bankTransfer: bankTransfer, shopItem: shopItem, schedule: schedule, hasRoom: hasRoom, incoming: incoming, callStart: callStart, callEnd: callEnd, callPick: callPick, talking: talking,
     logCall: logCall, exportState: exportState, rename: rename, load: load, busy: busy, ring: ring, badge: badge, dateLabel: dateLabel,
     camOn: function () { return !!P.cam && !$('phone').hidden; },
     P: P

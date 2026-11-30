@@ -250,7 +250,7 @@ var View = (function () {
   function bowl(c, x, y, state, kind, t) {
     item(c, state === 'empty' ? 'bowlEmpty' : 'bowlFull', x, y, 1.15);
     if (state === 'ate') { r(c, x - 9, y - 9, 18, 4, '#f4f1ea'); r(c, x - 5, y - 9, 3, 2, '#8b5a33'); r(c, x + 3, y - 8, 2, 2, '#8b5a33'); }
-    if (state === 'full' && kind === 'wet') { r(c, x - 10, y - 11, 20, 4, '#c9705a'); r(c, x - 6, y - 12, 12, 2, '#e08a6c'); }
+    if (state === 'full' && (kind === 'wet' || kind === 'premium')) { r(c, x - 10, y - 11, 20, 4, '#c9705a'); r(c, x - 6, y - 12, 12, 2, '#e08a6c'); }
   }
   function waterBowl(c, x, y, level) {
     item(c, 'water', x, y, 1.15);
@@ -481,12 +481,24 @@ var View = (function () {
     poly(c, [[-3, -27], [0, -27], [0, -15], [-3, -15]], '#ffc08f');
     c.restore();
   }
-  function ghostHand(c, G, x, y, press, t) {
-    var im = img(G, 'r4Actions'); if (!im) return;
-    var a = PixelArt.atlas.actions[press ? 9 : 10];
-    c.save(); c.globalAlpha = .82;
-    cut(c, im, a, x + 18, y + 22, 40, 40 * a[3] / a[2], false);
-    if (press) { c.strokeStyle = 'rgba(255,138,61,.9)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 8 + Math.sin(t * 10) * 2, 0, Math.PI * 2); c.stroke(); }
+  // ---------- 손짓 안내 손 ----------
+  // 그림은 ChatGPT가 만든다: assets/v7/v7-guide.png (192×192 칸 넷: 0 가리키는 손, 1 누르는 손, 2 쓰다듬는 손바닥, 3 누른 자리의 물결).
+  // 0, 1은 검지 끝, 2는 손바닥이 닿는 곳이 칸의 아래 가운데(96, 184)에 온다. 3 물결은 칸 가운데(96, 96)가 누른 자리다. 화면에는 칸 하나를 48점으로 그린다.
+  // 그 그림이 오기 전까지는 r4 손 그림(가리키는 손 10번, 쓰다듬는 손 11번)을 쓴다. 손끝이 (x, y)에 닿게 놓는다.
+  var GUIDE_TIP = { 10: [186 / 187, 20 / 90], 11: [130 / 171, 1] };
+  function guideHand(c, G, kind, x, y, a, flip) {
+    if (a <= 0) return;
+    var art = PixelArt.v7img && PixelArt.v7img('v7Guide');
+    c.save(); c.globalAlpha = .9 * a; c.imageSmoothingEnabled = false;
+    if (art) {
+      var cell = { point: 0, press: 1, palm: 2, ring: 3 }[kind] || 0, s = 48 / 192;
+      c.drawImage(art, cell * 192, 0, 192, 192, Math.round(x - 96 * s), Math.round(y - (kind === 'ring' ? 96 : 184) * s), 48, 48);
+      c.restore(); return;
+    }
+    var im = img(G, 'r4Actions'); if (!im || kind === 'ring') { c.restore(); return; } // 물결은 그림이 올 때까지 그리지 않는다
+    var idx = kind === 'palm' ? 11 : 10, r = PixelArt.atlas.actions[idx], w = 44, h = w * r[3] / r[2], tip = GUIDE_TIP[idx];
+    var dx = (tip[0] - .5) * w, dy = -(1 - tip[1]) * h;
+    cut(c, im, r, flip ? x + dx : x - dx, y - dy, w, h, flip);
     c.restore();
   }
   function outline(c, sp, t) {
@@ -521,7 +533,7 @@ var View = (function () {
     bed: bed, roomDoor: roomDoor, entranceDoor: entranceDoor, windowView: windowView, toy: toy, card: card, brochure: brochure, bubble: bubble,
     priceTag: priceTag, catTower: catTower, feeder: feeder, robot: robot, autoToy: autoToy, chart: chart, charcoal: charcoal, cup: cup, lunchbox: lunchbox, sandBag: sandBag,
     broom: broom, mop: mop, floorDirt: floorDirt, dirtSpots: dirtSpots, commuter: commuter, BED: BED, HERO_PX: HERO_PX, carryHand: carryHand, gripAt: gripAt, V7ROW: V7ROW, v7cat: v7cat,
-    arrow: arrow, ghostHand: ghostHand, outline: outline, fx: fx, tint: tint, nightTint: nightTint, lampGlow: lampGlow
+    arrow: arrow, guideHand: guideHand, outline: outline, fx: fx, tint: tint, nightTint: nightTint, lampGlow: lampGlow
   };
 }());
 if (typeof module !== 'undefined' && module.exports) module.exports = View;

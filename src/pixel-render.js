@@ -40,30 +40,32 @@ var PixelArt = (function () {
   var umbMaps={},umbCache={};
   // 우산 천 색: 기본(프롤로그의 내 우산), 노란 우산, 비닐우산, 남색 우산
   var UMB_PAL={coral:['#3b2b30','#e2775e','#f2a083','#b9533f','#c4664f'],yellow:['#4a3b22','#e6bf3a','#f5da7a','#b38f2b','#b38f2b'],clear:['#8c98a2','rgba(214,226,232,.62)','rgba(240,246,249,.78)','#b4c0c8','#9aa6ae'],navy:['#232838','#3f5a86','#5d7bab','#2c4064','#5a4636']};
-  function umbrellaMap(kind){
-    kind=UMB_PAL[kind]?kind:'coral';
-    if(umbMaps[kind])return umbMaps[kind];
+  // shaft: 손잡이에서 천까지 대의 길이 (기본 16칸). 머리 위로 든 손에 쥘 때는 짧게 써서 천이 머리 바로 위에 온다.
+  function umbrellaMap(kind,shaft){
+    kind=UMB_PAL[kind]?kind:'coral'; shaft=shaft||16;
+    var mk=kind+':'+shaft;
+    if(umbMaps[mk])return umbMaps[mk];
     var P=UMB_PAL[kind],m={},W=31,cx=15,dark=P[0],coral=P[1],light=P[2],rib=P[3];
     function px(xx,yy,col){m[(xx-cx)+','+yy]=col;}
     // 손잡이(J)와 대
-    for(var k=-16;k<0;k++)px(cx,k,'#7d7f86');px(cx,0,dark);px(cx,1,dark);px(cx-1,2,dark);px(cx-2,2,dark);px(cx-3,1,dark);
+    for(var k=-shaft;k<0;k++)px(cx,k,'#7d7f86');px(cx,0,dark);px(cx,1,dark);px(cx-1,2,dark);px(cx-2,2,dark);px(cx-3,1,dark);
     px(cx-1,1,P[4]);px(cx-2,1,P[4]);
     // 천: 위가 둥근 반원
-    var top=-29,h=12;
+    var top=-shaft-13,h=12;
     for(var yy=0;yy<=h;yy++){var half=Math.round(Math.sqrt(Math.max(0,1-Math.pow((h-yy)/h,2)))*15);for(var xx=cx-half;xx<=cx+half;xx++){var edge=xx===cx-half||xx===cx+half||yy===0;px(xx,top+yy,edge?dark:(yy<4?light:coral));}}
     // 아래 물결 테두리
     for(var xx2=0;xx2<W;xx2++){var wave=(xx2%5===0||xx2%5===4)?1:0;px(xx2,top+h+1-wave,dark);if(!wave)px(xx2,top+h,coral);}
     // 살
     [[cx,0],[cx-8,-1],[cx+8,1]].forEach(function(r){for(var yy3=2;yy3<=h;yy3++){var xx3=Math.round(r[0]+(r[1]*(yy3-2))/3);if(r[1]===0)xx3=cx;px(xx3,top+yy3,rib);}});
     px(cx,top-1,dark);px(cx,top-2,dark);
-    return umbMaps[kind]=m;
+    return umbMaps[mk]=m;
   }
   var UMB_R=36;
-  function umbrellaSprite(angle,kind){
-    var key=Math.round(angle*40),ck=(kind||'coral')+':'+key;
+  function umbrellaSprite(angle,kind,shaft){
+    var key=Math.round(angle*40),ck=(kind||'coral')+':'+key+':'+(shaft||16);
     if(umbCache[ck])return umbCache[ck];
     if(typeof document==='undefined')return null;
-    var m=umbrellaMap(kind),a=key/40,co=Math.cos(a),si=Math.sin(a),S=UMB_R*2,cv=document.createElement('canvas');
+    var m=umbrellaMap(kind,shaft),a=key/40,co=Math.cos(a),si=Math.sin(a),S=UMB_R*2,cv=document.createElement('canvas');
     cv.width=S;cv.height=S;var g=cv.getContext('2d');
     for(var Y=-UMB_R;Y<UMB_R;Y++)for(var X=-UMB_R;X<UMB_R;X++){
       var sx=co*(X+.5)+si*(Y+.5),sy=-si*(X+.5)+co*(Y+.5),col=m[Math.floor(sx)+','+Math.floor(sy)];
@@ -71,10 +73,10 @@ var PixelArt = (function () {
     }
     return umbCache[ck]=cv;
   }
-  function umbrella(c,x,y,angle,u,kind){
-    var sp=umbrellaSprite(angle||0,kind);
+  function umbrella(c,x,y,angle,u,kind,shaft){
+    var sp=umbrellaSprite(angle||0,kind,shaft);
     if(sp){c.save();c.imageSmoothingEnabled=false;c.drawImage(sp,Math.round(x)-UMB_R*u,Math.round(y)-UMB_R*u,UMB_R*2*u,UMB_R*2*u);c.restore();return;}
-    var m=umbrellaMap(kind);c.save();c.translate(Math.round(x),Math.round(y));c.rotate(angle||0);c.scale(u,u);
+    var m=umbrellaMap(kind,shaft);c.save();c.translate(Math.round(x),Math.round(y));c.rotate(angle||0);c.scale(u,u);
     for(var k in m){var p=k.split(',');c.fillStyle=m[k];c.fillRect(+p[0],+p[1],1,1);}
     c.restore();
   }

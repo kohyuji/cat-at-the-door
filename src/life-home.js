@@ -80,6 +80,8 @@ var Home = (function () {
     var k = G.cat, s = S();
     if (!s) return;
     if (k.room === 'none') { k.visible = false; return; } // 프롤로그 첫 장면처럼 고양이가 아직 없는 때
+    // 장면이 고양이를 따로 그리는 동안 (이동장 안, 소파 밑): 집의 고양이는 그리지 않는다
+    if (H.catAct === 'gone') { k.visible = false; return; }
     k.visible = !catHidden() || H.mode === 'night';
     if (catHidden()) return;
     if (H.toy && H.toy.pounce) return;
@@ -101,7 +103,7 @@ var Home = (function () {
     if (need === 'eat') {
       if (Math.abs(k.x - CATSPOT.bowl) > 4 || k.y < 330) { Engine.catTo(CATSPOT.bowl, { y: 336, run: true }); return; }
       k.dir = -1; H.catAct = 'eat'; H.catT = G.t + 2.6;
-      queueLine({ key: s.bowlKind === 'wet' ? 'wetAte' : 'ate', narrate: true });
+      queueLine({ key: s.bowlKind === 'wet' || s.bowlKind === 'premium' ? 'wetAte' : 'ate', narrate: true });
       return;
     }
     if (need === 'hungry' || need === 'thirsty') {
@@ -121,7 +123,7 @@ var Home = (function () {
       H.catNext = G.t + 4 + Math.random() * 5;
       var r = Math.random(), x;
       if (H.room === 'living' && r < .3) { Engine.catTo(420 + Math.random() * 90, { y: 228 }); return; }
-      if (H.room === 'living' && r < .42 && s.owned.tower) { Engine.catTo(P.tower.x, { y: 262 }); return; }
+      if (H.room === 'living' && r < .42 && (s.owned.tower || s.owned.deluxeTower)) { Engine.catTo(s.owned.deluxeTower ? DTOWER.x : P.tower.x, { y: s.owned.deluxeTower ? 230 : 262 }); return; }
       x = G.hero.x + (Math.random() < .5 ? -1 : 1) * (50 + Math.random() * 40);
       Engine.catTo(Math.max(H.room === 'bedroom' ? 240 : 40, Math.min(600, x)), { y: 336 });
       return;
@@ -144,7 +146,7 @@ var Home = (function () {
   function noticeNeeds() {
     var s = S(), n = needs();
     if (!s || H.pro || s.hidden) return Promise.resolve();
-    if (n === 'hungry' && !s.food.dry && !s.food.wet) return once('noFood', [me('사료가 다 떨어졌네. 퇴근길에 사 와야겠다.')]);
+    if (n === 'hungry' && !s.food.dry && !wetKind(s)) return once('noFood', [me('사료가 다 떨어졌네. 퇴근길에 사 와야겠다.')]);
     if (n === 'hungry' || n === 'thirsty' || n === 'litter') return once(n, [me(Story.catLine(n, s.cat))]);
     return sandTalk();
   }
@@ -194,6 +196,9 @@ var Home = (function () {
   // 병원 가는 날(4/22~4/23)에는 습식 캔 자리에 이동장을 꺼내 둔다. 캔은 현관 쪽 바닥(반찬통 앞)으로 비켜 둔다.
   // (캔이 이동장 뒤에 숨어 있으면 보이지도 않고, 이동장을 누를 수 없는 순간에 대신 눌린다)
   var WET_ASIDE = { x: 92, y: 334 };
+  var DTOWER = { x: 334 };
+  function wetKind(s) { return s.food.premium > 0 ? 'premium' : s.food.wet > 0 ? 'wet' : null; }
+  function ph(c, x, y, w, h, label) { View.box(c, x, y, w, h, '#c9c6c0', '#55505a', 2); if (label) View.text(c, label, x + w / 2, y + h / 2 + 1, 10, '#55505a'); }
   function wetAt() { var s = S(); return typeof Vet !== 'undefined' && Vet.carrierShown(s) ? WET_ASIDE : P.wet; }
   function cleanTools() { var s = S(); return !!s && s.day >= Life.CLEAN_FROM && H.tidy !== s.day; }
   function gone() { var s = S(); if (H.goneDay !== s.day) { H.gone = {}; H.goneDay = s.day; } return H.gone; }
@@ -209,21 +214,25 @@ var Home = (function () {
       if (s.pantry.coffee > 0 && !s.coffee) View.cup(c, P.coffee.x, P.coffee.y, 1.15);
       if (s.pantry.lunch > 0) View.lunchbox(c, P.lunch.x, P.lunch.y, .9);
       if (s.owned.feeder) View.feeder(c, P.feeder.x, P.feeder.y, .9);
-      if (s.owned.tower) View.catTower(c, P.tower.x, P.tower.y, .95);
-      if (s.owned.robot) View.robot(c, P.robot.x, P.robot.y, 40);
+      // 쇼핑 앱 물건은 그림이 오기 전까지 회색 칸 (ChatGPT 목록: 디럭스 캣타워, 물걸레 로봇청소기, 자동 화장실, 화식 파우치)
+      if (s.owned.deluxeTower) ph(c, DTOWER.x - 18, P.tower.y - 124, 36, 124, '타워'); // 대걸레와 빗자루 자리(372~)를 가리지 않게 조금 왼쪽
+      else if (s.owned.tower) View.catTower(c, P.tower.x, P.tower.y, .95);
+      if (s.owned.robotPro) ph(c, P.robot.x - 22, P.robot.y - 16, 44, 16, '물걸레');
+      else if (s.owned.robot) View.robot(c, P.robot.x, P.robot.y, 40);
       if (s.owned.autoToy) View.autoToy(c, P.autoToy.x, P.autoToy.y, 38, !Life.autoToyOn(s));
       // 빗자루와 대걸레는 바닥에 털이 쌓이기 시작하는 날(4/14)부터 꺼내 둔다
       if (cleanTools() && !(H.clean && H.clean.kind === 'mop')) View.mop(c, P.mop.x, P.mop.y, 1);
       if (cleanTools() && !(H.clean && H.clean.kind === 'sweep')) View.broom(c, P.broom.x, P.broom.y, 1);
-      View.bag(c, P.bag.x, P.bag.y, 1.1);
+      // 현관 앞 출근 가방은 그리지 않는다: 누르는 곳처럼 보여서 출근하는 자리로 헷갈린다 (가방은 아침 방에서 챙길 때만 나온다)
       var ll = s.litter;
-      View.litterBox(c, P.litter.x, P.litter.y, ll.poop, ll.sand, t);
+      if (s.owned.autoLitter) { ph(c, P.litter.x - 30, P.litter.y - 44, 60, 44, '자동'); View.r(c, P.litter.x - 24, P.litter.y - 8, 48 * Math.max(0, Math.min(4, ll.sand)) / 4, 4, ll.sand <= 1 ? '#c0392b' : '#e7d7b4'); }
+      else View.litterBox(c, P.litter.x, P.litter.y, ll.poop, ll.sand, t);
       if (ll.poop > 0 && !(held === 'scoop' && H.held.full)) for (var i = 0; i < Math.min(3, ll.poop); i++) View.icon(c, 'poop', P.litter.x - 12 + i * 12, P.litter.y - 18, 1);
       if (ll.poop > 0) stinkLines(c, P.litter.x, P.litter.y - 30, ll.poop >= 3 ? 3 : ll.poop >= 2 ? 2 : 1, t);
-      if (held !== 'scoop') View.item(c, 'scoop', P.scoop.x, P.scoop.y, 1.1);
+      if (held !== 'scoop' && !s.owned.autoLitter) View.item(c, 'scoop', P.scoop.x, P.scoop.y, 1.1);
       if (s.pantry.sand > 0 && held !== 'sand') View.sandBag(c, P.sand.x, P.sand.y, 1);
       if (held !== 'toy' && !(H.toy && H.toy.caught)) { if (s.toy > 0) View.toy(c, P.toy.x, P.toy.y, t); else { View.r(c, P.toy.x - 7, P.toy.y - 4, 12, 4, '#9a8f86'); } }
-      if (s.food.wet > 0 && held !== 'wet') { var wa = wetAt(); View.item(c, 'wetFood', wa.x, wa.y, 1.05); }
+      if (wetKind(s) && held !== 'wet' && held !== 'premium') { var wa = wetAt(); if (wetKind(s) === 'premium') ph(c, wa.x - 12, wa.y - 22, 24, 22, '화식'); else View.item(c, 'wetFood', wa.x, wa.y, 1.05); }
     }
     if (held !== 'food') View.foodBag(c, P.food.x, P.food.y, s.food.dry, 8);
     View.bowl(c, P.bowl.x, P.bowl.y, s.bowl, s.bowlKind, t);
@@ -296,6 +305,7 @@ var Home = (function () {
     var tilt = h.tilt || 0;
     if (h.id === 'food') View.foodBag(c, h.x, h.y, undefined, 8, tilt);
     else if (h.id === 'wet') { c.save(); c.translate(h.x, h.y); c.rotate(tilt); View.item(c, 'wetFood', 0, 0, 1.05); c.restore(); }
+    else if (h.id === 'premium') { c.save(); c.translate(h.x, h.y); c.rotate(tilt); ph(c, -12, -22, 24, 22, '화식'); c.restore(); }
     else if (h.id === 'bottle') { c.save(); c.translate(h.x, h.y); c.rotate(tilt); View.item(c, 'waterBottle', 0, 0, 1.1); c.restore(); }
     else if (h.id === 'scoop') { View.item(c, 'scoop', h.x, h.y, 1.2); if (h.full) View.icon(c, 'poop', h.x, h.y - 10, 1); }
     else if (h.id === 'sand') { c.save(); c.translate(h.x, h.y); c.rotate(tilt); View.sandBag(c, 0, 0, 1); c.restore(); }
@@ -305,7 +315,7 @@ var Home = (function () {
     else if (h.id === 'charger') View.item(c, 'charger', h.x, h.y, .8);
     else if (h.id === 'hand') View.item(c, 'hand', h.x, h.y + 10, 1.2);
     if (h.pouring) {
-      if (h.id === 'food' || h.id === 'wet') Engine.puff({ x: h.x - 14, y: h.y - 4, kibble: true, life: .35, rise: 0 });
+      if (h.id === 'food' || h.id === 'wet' || h.id === 'premium') Engine.puff({ x: h.x - 14, y: h.y - 4, kibble: true, life: .35, rise: 0 });
       if (h.id === 'bottle') Engine.puff({ x: h.x - 14, y: h.y - 2, splash: true, life: .35, rise: 0 });
       if (h.id === 'sand') Engine.puff({ x: h.x - 10, y: h.y, kibble: true, life: .35, rise: 0 });
     }
@@ -354,29 +364,27 @@ var Home = (function () {
       });
     }
   }
-  // 냉장고 달력: 낼 돈과 들어올 돈 (지금은 종이에 글로 적는다)
+  // 다른 장(성훈 씨, 회식, 결혼식)이 넣는 약속 줄. 휴대폰 달력도 같은 것을 쓴다
+  function calRows(s) { var rows = []; HOOK.cal.forEach(function (f) { (f(s) || []).forEach(function (r) { rows.push(r); }); }); return rows; }
+  // 냉장고 달력: 휴대폰 달력과 같은 내용을 종이에 적었다. 맨 위에 5/8까지 쓸 수 있는 돈, 아래에 앞으로 있을 일
   function drawCalendar(c, s) {
-    var rows = [];
-    Life.billsUp(s).forEach(function (b) { rows.push({ date: Life.DAYS[b.due].date, text: Story.BILL[b.id].name + ' ' + Life.won(b.amount), red: b.due - s.day <= 1 }); });
-    Life.BILLS.forEach(function (b) {
-      if (s.bills[b.id] === 'deferred') rows.push({ date: '5/8', text: Story.BILL[b.id].name + ' (집주인과 약속)', red: false });
-      if (s.bills[b.id] === 'late') rows.push({ date: '5/8', text: Story.BILL[b.id].name + ' 연체', red: true });
-    });
-    if (s.loan) rows.push({ date: '5/8', text: '현금서비스 갚기', red: true });
-    if (s.card && s.card.amount && !s.card.back) rows.push({ date: '5/8', text: '카드값 ' + Life.won(s.card.amount), red: true });
-    HOOK.cal.forEach(function (f) { (f(s) || []).forEach(function (r) { rows.push(r); }); });
-    // 날짜순으로 (같은 날은 적은 순서대로)
-    rows = rows.map(function (r, i) { var d = r.date.split('/'); return { r: r, k: (+d[0]) * 100 + (+d[1]), i: i }; }).sort(function (a, b) { return (a.k - b.k) || (a.i - b.i); }).map(function (x) { return x.r; });
-    rows.push({ date: '5/8', text: '수수료 들어오는 날', red: false });
-    var lh = rows.length > 7 ? 21 : 26, x = 384, y = rows.length > 7 ? 24 : 40, w = 244, h = 90 + rows.length * lh;
+    var m = Life.untilPayday(s), D = Life.DAYS.length - 1;
+    var rows = Phone.schedule(s).filter(function (e) { return e.day >= s.day && !e.done && !e.small && (e.day < D || e.kind !== 'in'); })
+      .sort(function (a, b) { return a.day - b.day; }).slice(0, 7);
+    var lh = 22, x = 384, y = 22, w = 244, h = 112 + rows.length * lh;
     paper(c, x, y, w, h, '#f4f1ea');
     View.r(c, x + w / 2 - 18, y - 6, 36, 12, 'rgba(120,160,200,.85)');
-    View.text(c, '달력', x + w / 2, y + 26, 15, '#2f2a33');
+    View.text(c, '5/8 계약 수당 전까지 쓸 수 있는 돈', x + w / 2, y + 24, 11, '#5b5560');
+    View.text(c, (m.spendable < 0 ? '−' : '') + Life.won(Math.abs(m.spendable)), x + w / 2, y + 50, 20, m.spendable < 0 ? '#c0392b' : '#2f2a33');
     rows.forEach(function (r, i) {
-      View.text(c, r.date, x + 16, y + 56 + i * lh, 12, r.red ? '#c0392b' : '#2f2a33', 'left');
-      View.text(c, r.text, x + 62, y + 56 + i * lh, 11, '#3b3540', 'left');
+      var ry = y + 80 + i * lh;
+      View.text(c, Life.DAYS[r.day].date, x + 14, ry, 12, r.kind === 'out' && r.day - s.day <= 1 ? '#c0392b' : '#2f2a33', 'left');
+      var line = r.text + (r.amount !== undefined ? ' ' + Life.won(r.amount) : ''), size = 11;
+      c.font = size + "px 'NeoDunggeunmo', monospace";
+      while (size > 8 && c.measureText(line).width > w - 64) { size--; c.font = size + "px 'NeoDunggeunmo', monospace"; }
+      View.text(c, line, x + 54, ry, size, '#3b3540', 'left');
     });
-    View.text(c, '들어올 수수료 ' + Life.won(Life.pendingTotal(s)), x + w / 2, y + h - 18, 11, '#2e7d4f');
+    View.text(c, '5/8 들어올 계약 수당 +' + Life.won(m.payIn), x + w / 2, y + h - 20, 12, '#2e7d4f');
   }
   function wrapText(c, text, x, y, w, size, col) {
     c.font = size + "px 'NeoDunggeunmo', monospace";
@@ -458,7 +466,7 @@ var Home = (function () {
     H.said[s.day + ':hungry'] = true;
     G.cat.tx = null; H.catNext = 0;
     cared('feed');
-    return gesture(P.bowl.x + 46, kind === 'wet' ? 'wetFood' : 'pourFood', -1, .9);
+    return gesture(P.bowl.x + 46, kind === 'dry' ? 'pourFood' : 'wetFood', -1, .9);
   }
   function feedTap(kind) { return function () { var s = S(); return feedCommit(kind, !!Life.feedBlock(s, kind)); }; }
   function waterCommit(blocked) {
@@ -489,7 +497,7 @@ var Home = (function () {
     s.seen.habitCare = true;
     var pr = first ? say([narr('이제 손에 익었다. 밥, 물, 화장실을 한 번에 챙긴다.')]) : Promise.resolve();
     return pr.then(function () {
-      if (!Life.feedBlock(s, s.food.dry > 0 || !s.food.wet ? 'dry' : 'wet')) return feedCommit(s.food.dry > 0 || !s.food.wet ? 'dry' : 'wet');
+      if (!Life.feedBlock(s, s.food.dry > 0 || !wetKind(s) ? 'dry' : wetKind(s))) return feedCommit(s.food.dry > 0 || !wetKind(s) ? 'dry' : wetKind(s));
       return null;
     }).then(function () { return s.water ? null : waterCommit(); })
       .then(function () { return s.litter.poop > 0 && s.litter.sand > 0 ? doScoop() : null; });
@@ -650,7 +658,7 @@ var Home = (function () {
       },
       end: function () {
         var t = H.toy; H.toy = null; H.catAct = null;
-        if (t && !t.caught) G.hand = { shake: true, x: P.toy.x, y: P.toy.y - 30, period: 2, t0: G.t };
+        if (t && !t.caught) G.hand = { shake: true, x: P.toy.x, y: P.toy.y - 12, period: 2, t0: G.t };
         setTimeout(function () { if (G.hand && G.hand.shake) G.hand = null; }, 2600);
         return null;
       }
@@ -800,14 +808,15 @@ var Home = (function () {
     }
     // 밥과 물: 끌어서 붓거나, 눌러서 바로
     var bowlR = rect(P.bowl.x - 24, P.bowl.y - 56, 48, 60), waterR = rect(P.water.x - 24, P.water.y - 56, 48, 60);
-    list.push({ id: 'bowl', x: bowlR.x + 4, y: P.bowl.y - 22, w: 40, h: 24, tap: !H.pro && Life.habitReady(s) ? habitCare : feedTap(s.food.dry > 0 || !s.food.wet ? 'dry' : 'wet') });
+    list.push({ id: 'bowl', x: bowlR.x + 4, y: P.bowl.y - 22, w: 40, h: 24, tap: !H.pro && Life.habitReady(s) ? habitCare : feedTap(s.food.dry > 0 || !wetKind(s) ? 'dry' : wetKind(s)) });
     list.push({ id: 'waterBowl', x: waterR.x + 4, y: P.water.y - 22, w: 40, h: 24, tap: function () { return waterCommit(); } });
     catSpot(list, 'living', 200); // 고양이는 그릇보다 먼저 잡히고, 사료 봉지·물병보다는 나중에 잡힌다
     list.push({ id: 'food', x: P.food.x - 17, y: P.food.y - 36, w: 34, h: 38, chips: cost([cMin(Life.T.feed)]), tap: feedTap('dry'),
       drag: pourer('food', bowlR, function () { return !Life.feedBlock(s, 'dry'); }, function (bl) { return feedCommit('dry', bl); }, P.bowl.x + 46) });
     var wa = wetAt();
-    if (!H.pro && s.food.wet > 0) list.push({ id: 'wet', x: wa.x - 14, y: wa.y - 28, w: 28, h: 30, chips: [cMin(Life.T.feed), cHeart(1)], tap: feedTap('wet'),
-      drag: pourer('wet', bowlR, function () { return !Life.feedBlock(s, 'wet'); }, function (bl) { return feedCommit('wet', bl); }, P.bowl.x + 46) });
+    var wk = wetKind(s); // 화식 파우치가 있으면 그것부터 (습식 캔과 같은 자리)
+    if (!H.pro && wk) list.push({ id: 'wet', x: wa.x - 14, y: wa.y - 28, w: 28, h: 30, chips: [cMin(Life.T.feed), cHeart(wk === 'premium' ? 2 : 1)], tap: feedTap(wk),
+      drag: pourer(wk, bowlR, function () { return !Life.feedBlock(s, wk); }, function (bl) { return feedCommit(wk, bl); }, P.bowl.x + 46) });
     list.push({ id: 'bottle', x: P.bottle.x - 12, y: P.bottle.y - 36, w: 24, h: 38, chips: cost([cMin(Life.T.water)]), tap: function () { return waterCommit(); },
       drag: pourer('bottle', waterR, function () { return !s.water; }, function (bl) { return waterCommit(bl); }, P.water.x + 44) });
     if (!H.pro) {
@@ -824,7 +833,7 @@ var Home = (function () {
       if (s.pantry.lunch > 0 && s.energy < Life.MAX) list.push({ id: 'lunch', x: P.lunch.x - 20, y: P.lunch.y - 32, w: 40, h: 36, chips: [cMin(Life.T.lunch), cBolt(1)], tap: eatLunch });
       var playWhy = Life.doBlock(s, 'play');
       list.push({ id: 'toy', x: P.toy.x - 18, y: P.toy.y - 24, w: 36, h: 28, chips: playWhy ? null : [cMin(Life.T.play), cHeart(1)],
-        tap: function () { return playWhy ? blockedLine('play', playWhy) : (G.hand = { shake: true, x: P.toy.x, y: P.toy.y - 30, period: 2, t0: G.t }, null); }, drag: playWhy ? null : toyDrag() });
+        tap: function () { return playWhy ? blockedLine('play', playWhy) : (G.hand = { shake: true, x: P.toy.x, y: P.toy.y - 12, period: 2, t0: G.t }, null); }, drag: playWhy ? null : toyDrag() });
       if (cleanTools()) ['sweep', 'mop'].forEach(function (kind) {
         var why = Life.doBlock(s, kind), p = kind === 'sweep' ? P.broom : P.mop;
         list.push({ id: kind, x: p.x - 12, y: p.y - 48, w: 24, h: 50, chips: why ? null : [cMin(Life.T[kind])],
@@ -1104,6 +1113,6 @@ var Home = (function () {
   return {
     P: P, H: H, enter: enter, wait: wait, resolveWait: resolveWait, goRoom: goRoom, noticeNeeds: noticeNeeds, needs: needs, draw: draw,
     drawLiving: drawLiving, drawBedroom: drawBedroom, sky: sky, once: once, seen: seen, cMin: cMin, cBolt: cBolt, cHeart: cHeart,
-    openMemo: openMemo, openMail: openMail, furOn: furOn, stinkLines: stinkLines, mailWaiting: mailWaiting, queueLine: queueLine, hook: hook, catHidden: catHidden
+    openMemo: openMemo, openMail: openMail, furOn: furOn, stinkLines: stinkLines, mailWaiting: mailWaiting, queueLine: queueLine, hook: hook, catHidden: catHidden, calRows: calRows
   };
 }());

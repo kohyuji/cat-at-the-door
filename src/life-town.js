@@ -280,31 +280,25 @@ var Town = (function () {
       }());
     });
   }
-  // 현관 비밀번호: 가까운 사이가 된 할머니가 먼저 말을 꺼낸다. 비밀번호 쪽지를 건네거나, 내 문으로 돌아선다. (두 번까지 묻는다)
+  // 현관 비밀번호: 가까운 사이가 된 할머니가 먼저 말을 꺼낸다. 부탁드릴지 대답으로 고른다. (두 번까지 묻는다)
   async function keyOffer() {
     var s = S(), p = Life.person(s, 'grandma');
     if (p.key || p.bond < 2 || (s.seen.keyOffers || 0) >= 2 || !CR.gm) return;
     s.seen.keyOffers = (s.seen.keyOffers || 0) + 1;
-    await say(PP().key.offer);
-    CR.key = { x: G.hero.x + 26, y: 250 };
-    outline();
-    var pick = await pickFrom(CR, [
-      { id: 'giveKey', x: CR.key.x - 18, y: CR.key.y - 16, w: 36, h: 32, pulse: true },
-      { id: 'keepKey', x: DOOR.mine.x, y: DOOR.mine.y, w: DOOR.mine.w, h: DOOR.mine.h, pulse: true }
-    ]);
+    var q = PP().key.offer;
+    await say(q.slice(0, -1));
+    var pick = (await UI.choose(q[q.length - 1], PP().key.pick)) === 0 ? 'giveKey' : 'keepKey';
     if (pick === 'giveKey') {
+      CR.key = { x: G.hero.x + 26, y: 250 };
       var k = CR.key, x0 = k.x, x1 = CR.gm.x - 14, t0 = G.t;
       await new Promise(function (resolve) { (function step() { var q = Math.min(1, (G.t - t0) / .5); k.x = x0 + (x1 - x0) * q; if (q < 1) setTimeout(step, 16); else resolve(); }()); });
       CR.key = null; Life.giveKey(s); UI.sfx('tap');
-      await say(PP().key.give(s));
+      await say(PP().key.give(s).slice(1)); // 내 대답은 방금 고른 줄이다
       heartPuff(CR.gm.x, 200);
-    } else {
-      CR.key = null;
-      await say(PP().key.keep(s));
-    }
+    } else await say(PP().key.keep(s).slice(1));
   }
 
-  // 4/14 밤: 옆집에서 문을 두드린다. 고개를 숙여 사과하거나, 문을 닫는다.
+  // 4/14 밤: 옆집에서 문을 두드린다. 사과할지, 문을 닫을지 대답으로 고른다.
   async function knock() {
     var s = S();
     UI.sfx('knock');
@@ -314,12 +308,9 @@ var Town = (function () {
     enterCorridor({ heroX: DOOR.mine.x + DOOR.mine.w + 28, mineOpen: true });
     CR.gm = { x: DOOR.mine.x + DOOR.mine.w + 98 };
     await Engine.fade(0, .3);
-    await say(PP().knock.open(s));
-    outline(2.6);
-    var pick = await pickFrom(CR, [
-      { id: 'shut', x: DOOR.mine.x, y: DOOR.mine.y, w: DOOR.mine.w, h: DOOR.mine.h, pulse: true },
-      { id: 'bow', x: G.hero.x - 24, y: 206, w: 48, h: 132, pulse: true }
-    ]);
+    var q = PP().knock.open(s);
+    await say(q.slice(0, -1));
+    var pick = (await UI.choose(q[q.length - 1], PP().knock.pick)) === 0 ? 'bow' : 'shut';
     if (pick === 'bow') {
       CR.bow = true; UI.sfx('tap'); await Engine.sleep(.7); CR.bow = false;
       var r = Life.reach(s, 'bow');
@@ -351,19 +342,22 @@ var Town = (function () {
     await Engine.walkTo(DOOR.mine.x + DOOR.mine.w / 2);
     await backHome();
   }
-  // 빈 반찬통을 돌려드린다
+  // 빈 반찬통을 돌려드린다. 딸기를 사 두었으면 통에 담아서 간다.
   async function returnDish() {
     var s = S();
     s.dish = null;
+    if (s.pantry.fruit > 0) await say(PP().dish.fill);
     await Engine.fade(1, .3);
     enterCorridor({ heroX: DOOR.mine.x + DOOR.mine.w / 2 + 30, carry: '반찬통' });
     await Engine.fade(0, .3);
     await callNext();
-    var owed = !!Life.person(s, 'grandma').owe, r = Life.reach(s, 'dish');
+    var owed = !!Life.person(s, 'grandma').owe, fruit = s.pantry.fruit > 0, r = Life.reach(s, 'dish');
     CR.carry = null;
     if (owed) await say([PP().repaid.grandma]);
-    await say(PP().dish.back(s));
-    if (r.ok) { heartPuff(CR.gm.x, 200); spent(r.minutes, G.hero.x, 200); }
+    if (fruit) { Life.giveFruit(s); await say(PP().dish.backFruit(s)); }
+    else await say(PP().dish.back(s).concat(PP().dish.backEmpty));
+    if (r.ok || fruit) heartPuff(CR.gm.x, 200);
+    if (r.ok) spent(r.minutes, G.hero.x, 200);
     await keyOffer();
     await gmGoesIn();
     await Engine.walkTo(DOOR.mine.x + DOOR.mine.w / 2);
@@ -378,7 +372,10 @@ var Town = (function () {
     var r = Life.reach(s, 'visit'), n = s.seen.visits || 0;
     s.seen.visits = n + 1;
     if (owed) await say([PP().repaid.grandma]);
-    await say(PP().visit[n % PP().visit.length](s));
+    // 가까워진 뒤 한 번은 할머니가 휴대폰을 봐 달라고 한다. 아니면 늘 하던 이야기.
+    if (Life.person(s, 'grandma').bond >= 2 && Life.helpGrandma(s).ok) await say(PP().gmPhone);
+    else await say(PP().visit[n % PP().visit.length](s));
+    if (s.pantry.fruit > 0 && Life.giveFruit(s).ok) await say(PP().fruitVisit);
     if (r.ok) { heartPuff(CR.gm.x, 200); spent(r.minutes, G.hero.x, 200); }
     await keyOffer();
     await gmGoesIn();
@@ -406,11 +403,16 @@ var Town = (function () {
     };
   }
   function homeSpots(room) {
-    var s = S(), H = Home.H; if (room !== 'living' || !homeOK()) return [];
-    var list = [], out = !!H.waiter && H.waiter.types.indexOf('town') >= 0 && H.mode !== 'morning';
+    var s = S(), H = Home.H; if (room !== 'living' || !s || H.pro || H.closeUp || H.mode === 'night') return [];
+    var list = [], out = homeOK() && !!H.waiter && H.waiter.types.indexOf('town') >= 0 && H.mode !== 'morning';
     if (out && s.seen.parcelAt === s.day) list.push({ id: 'parcel', x: HOME_SPOT.parcel.x - 20, y: HOME_SPOT.parcel.y - 26, w: 40, h: 30, chips: [Home.cMin(Life.REACH.parcel[2])], tap: outTo('parcel', HOME_SPOT.parcel.x + 20) });
-    if (s.dish === 'full' && !Life.eatBlock(s)) list.push({ id: 'dish', x: HOME_SPOT.dish.x - 18, y: HOME_SPOT.dish.y - 20, w: 36, h: 24, chips: [Home.cMin(Life.T.banchan), Home.cBolt(1)], tap: eatDish });
-    if (out && s.dish === 'empty' && !Life.reachBlock(s, 'dish')) list.push({ id: 'dishBack', x: HOME_SPOT.dish.x - 18, y: HOME_SPOT.dish.y - 20, w: 36, h: 24, chips: [Home.cMin(Life.REACH.dish[2])], tap: outTo('dish', HOME_SPOT.dish.x + 20) });
+    if (homeOK() && s.dish === 'full' && !Life.eatBlock(s)) list.push({ id: 'dish', x: HOME_SPOT.dish.x - 18, y: HOME_SPOT.dish.y - 20, w: 36, h: 24, chips: [Home.cMin(Life.T.banchan), Home.cBolt(1)], tap: eatDish });
+    // 빈 반찬통: 보이는 동안은 늘 누를 수 있다. 지금 돌려드릴 수 없으면 왜 안 되는지 한마디 한다.
+    if (s.dish === 'empty') {
+      var late = s.minute > Life.VISIT_UNTIL, can = out && !late;
+      list.push({ id: 'dishBack', x: HOME_SPOT.dish.x - 18, y: HOME_SPOT.dish.y - 20, w: 36, h: 24, chips: can ? [Home.cMin(Life.REACH.dish[2])] : null,
+        tap: can ? outTo('dish', HOME_SPOT.dish.x + 20) : function () { var N = PP().dish.notNow; return say([{ who: 'me', text: H.mode === 'morning' ? N.morning : late ? N.late : N.busy }]); } });
+    }
     return list;
   }
   // 저녁 흐름에서 부른다: 방금 고른 복도 일을 한다
@@ -469,7 +471,7 @@ var Town = (function () {
   }
 
   // ---------- 지하철: 4/13 첫 출근 ----------
-  // 옆에 선 사람(우리 회사 서류 봉투)이 내 소매의 털을 본다. 먼저 말을 걸거나, 소매를 털고 창밖을 본다.
+  // 옆에 선 사람(우리 회사 서류 봉투)이 내 소매의 털을 본다. 먼저 말을 걸지, 소매를 털고 창밖을 볼지 대답으로 고른다.
   var TR = { spots: [] };
   async function train() {
     // 그림이 있으면 지안은 왼쪽 기둥(x 262)을 잡고 선다: 'grip' 칸의 손은 발에서 왼쪽으로 24, 위로 136
@@ -484,15 +486,10 @@ var Town = (function () {
     });
     await Engine.fade(0, .35);
     await Engine.sleep(.6);
-    await say(PP().train.see);
-    outline(2.6);
-    var pick = await pickFrom(TR, [
-      { id: 'mate', x: mateX - 22, y: 214, w: 44, h: 132, pulse: true },
-      { id: 'sleeve', x: G.hero.x - 6, y: 236, w: 34, h: 44, pulse: true }
-    ]);
+    var pick = (await UI.choose(PP().train.see[0], PP().train.pick)) === 0 ? 'mate' : 'sleeve';
     if (pick === 'mate') {
       Life.reach(s, 'talk');
-      await say(PP().train.talk(s));
+      await say(PP().train.talk(s).slice(1)); // 내가 건 말은 방금 고른 줄이다
       heartPuff(mateX, 200);
     } else await say(PP().train.brush);
     await Engine.sleep(.4);

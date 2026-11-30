@@ -209,26 +209,50 @@ var Engine = (function () {
     c.fillStyle = '#1f1e25'; c.fillRect(0, 0, W, H);
     if (G.draw) G.draw(c);
     if (G.overlay) G.overlay(c);
-    if (G.hover && !G.drag && !UI.busy() && G.hover.glow !== false) View.outline(c, G.hover, G.t);
-    if (G.outlineAll) G.hot.forEach(function (s) { if (!s.off && s.glow !== false) View.outline(c, s, G.t); });
-    else if (!UI.busy()) G.hot.forEach(function (s) { if (s.pulse && s !== G.hover) View.outline(c, s, G.t); }); // 꼭 봐야 할 곳은 계속 빛난다
-    if (G.guide && !UI.busy()) View.arrow(c, G.guide.x, G.guide.y, G.t, G.guide.dir);
-    if (G.hand) drawHand();
-    View.fx(c, G);
+    // 휴대폰 카메라가 이 화면을 찍는 동안에는 테두리, 화살표, 손끝 안내, 떠오르는 표시를 그리지 않는다 (사진에 찍히지 않게)
+    if (!G.bare) {
+      if (G.hover && !G.drag && !UI.busy() && G.hover.glow !== false) View.outline(c, G.hover, G.t);
+      if (G.outlineAll) G.hot.forEach(function (s) { if (!s.off && s.glow !== false) View.outline(c, s, G.t); });
+      else if (!UI.busy()) G.hot.forEach(function (s) { if (s.pulse && s !== G.hover) View.outline(c, s, G.t); }); // 꼭 봐야 할 곳은 계속 빛난다
+      if (G.guide && !UI.busy()) View.arrow(c, G.guide.x, G.guide.y, G.t, G.guide.dir);
+      if (G.hand) drawHand();
+      View.fx(c, G);
+    }
     if (G.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + Math.min(.8, G.flash) + ')'; c.fillRect(0, 0, W, H); }
     if (G.fade > 0) { c.fillStyle = 'rgba(0,0,0,' + Math.min(1, G.fade) + ')'; c.fillRect(0, 0, W, H); }
   }
-  // 안내 손: from에서 to로 누른 채 움직이는 모양을 반복해서 보여 준다
+  // 안내 손: 처음 해 보는 손짓을 한 번씩 되풀이해 보여 준다. 주먹은 쓰지 않는다 (잡아서 끄는 것처럼 보였다).
+  // tap: 그 자리를 손가락으로 한 번 콕 누른다 / 기본: x,y를 짚은 채 tx,ty까지 끌어 놓는다 / stroke: 손바닥으로 등을 왔다 갔다 쓰다듬는다
+  // shake: 짚은 채 좌우로 흔들다가 가만히 멈춘다 (낚싯대 장난감) / until: 이 시각이 지나면 안내를 거둔다
   function drawHand() {
-    var h = G.hand, q = ((G.t - (h.t0 || 0)) % (h.period || 2)) / (h.period || 2), x, y, press;
-    if (h.shake) {
-      x = h.x + Math.sin(q * Math.PI * 8) * 18 * (q < .7 ? 1 : 0); y = h.y; press = q > .08 && q < .9;
-      if (q >= .7 && q < .9) View.icon(c, 'pause', x + 26, y - 30, 2); // 흔들다가 멈춘다
+    var h = G.hand;
+    if (h.until && G.t > h.until) { G.hand = null; return; }
+    var per = h.period || 2, q = ((G.t - (h.t0 || 0)) % per) / per, a = Math.min(1, q / .08, (1 - q) / .08);
+    var ease = function (u) { u = Math.max(0, Math.min(1, u)); return u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; };
+    if (h.tap) {
+      // 조금 떨어져 있다가 콕 누르고 다시 물러난다
+      var poke = q < .25 ? 1 : q < .38 ? 1 - (q - .25) / .13 : q < .5 ? 0 : q < .62 ? (q - .5) / .12 : 1;
+      if (poke < .05) View.guideHand(c, G, 'ring', h.x, h.y, a, false); // 누른 자리에 물결 (v7-guide.png 3번 칸)
+      View.guideHand(c, G, poke < .05 ? 'press' : 'point', h.x - poke * 7, h.y - poke * 7, a, false);
+      return;
     }
-    else if (h.stroke) { x = h.x + (q < .5 ? q * 2 : 2 - q * 2) * h.dx; y = h.y + Math.sin(q * Math.PI * 2) * 2; press = q > .05 && q < .95; }
-    else { var e = Math.min(1, Math.max(0, (q - .15) / .6)); x = h.x + (h.tx - h.x) * e; y = h.y + (h.ty - h.y) * e; press = q > .1 && q < .8; }
-    if (h.carry && press) h.carry(c, x, y); // 손이 집어 든 것 (예: 상담 카드)
-    View.ghostHand(c, G, x, y, press, G.t);
+    if (h.stroke) {
+      var u = q < .12 || q > .88 ? 0 : (1 - Math.cos(((q - .12) / .76) * Math.PI * 4)) / 2;
+      View.guideHand(c, G, 'palm', h.x + u * h.dx, h.y + Math.sin(u * Math.PI) * -2, a, false);
+      return;
+    }
+    if (h.shake) {
+      // .12~.55 좌우로 네 번 흔들고, 그 뒤로는 가만히 멈춰 기다린다
+      var wig = q >= .12 && q < .55 ? Math.sin(((q - .12) / .43) * Math.PI * 4) * 20 : 0;
+      View.guideHand(c, G, q >= .12 && q <= .88 ? 'press' : 'point', h.x + wig, h.y, a, false);
+      return;
+    }
+    // 끌기: 멀리 옮길 때는 살짝 들어 올리는 곡선으로. 왼쪽으로 끌 때는 손을 뒤집는다.
+    var sx = h.x, sy = h.y, ex = h.tx, ey = h.ty, dist = Math.sqrt((ex - sx) * (ex - sx) + (ey - sy) * (ey - sy));
+    var lift = Math.abs(ex - sx) > 40 ? Math.min(30, dist * .2) : 0, m = ease((q - .2) / .52);
+    var px = sx + (ex - sx) * m, py = sy + (ey - sy) * m - Math.sin(m * Math.PI) * lift, held = q >= .1 && q < .82;
+    if (h.carry && held) h.carry(c, px, py); // 손끝에 들린 것 (예: 상담 카드)
+    View.guideHand(c, G, held ? 'press' : 'point', px, py, a, ex < sx - 4);
   }
   function frame(now) {
     var dt = Math.min(.05, ((now - G.last) / 1000) || 0); G.last = now; G.t += dt; G.dt = dt;
