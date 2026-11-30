@@ -74,7 +74,7 @@ var Out = (function () {
     await Town.askCat(17 * 60 + 50);
     await Engine.fade(1, .3);
   }
-  // 퇴근하고 지점 앞 고깃집: 1차가 끝나면 2차(노래방 간판)로 갈지, 역으로 갈지 손으로 고른다
+  // 퇴근하고 지점 앞 고깃집: 1차가 끝나면 2차 노래방에 갈지, 먼저 들어갈지 대답으로 고른다
   async function hoesik() {
     var s = S(); if (s.out !== 'hoesik') return;
     var mateMet = !!(Life.person(s, 'mate') && Life.person(s, 'mate').met);
@@ -83,23 +83,15 @@ var Out = (function () {
     if (mateMet) people.push({ x: 150, y: 342, v: 'mate', dir: 1 });
     var st = Town.stage({
       title: '지점 앞 고깃집', place: 'hoesik', img: 'bgHoesik', heroX: 240, dir: 1, bg: '#dccbb8', night: .18,
-      boxes: [{ x: 200, y: 262, w: 300, h: 30, label: '불판과 테이블', fill: '#a8988a', bg: true },
-        { x: 500, y: 60, w: 124, h: 84, label: '2차 노래방 간판', fill: '#d9b8d0', hide: true, bg: true },
-        { x: 16, y: 110, w: 92, h: 212, label: '역 쪽 길', fill: '#c9c6c0', hide: true, bg: true }],
+      boxes: [{ x: 200, y: 262, w: 300, h: 30, label: '불판과 테이블', fill: '#a8988a', bg: true }],
       people: people
     });
     await Engine.fade(0, .35);
     await say(HO().first(s));
     s.minute = HK.leave1 - 10;
-    await say(HO().second);
-    var B = st.o.boxes, pick = null; B[1].hide = false; B[2].hide = false;
-    st.spots = [
-      { id: 'second', x: B[1].x, y: B[1].y, w: B[1].w, h: B[1].h, pulse: true, tap: function () { pick = 'second'; return null; } },
-      { id: 'station', x: B[2].x, y: B[2].y, w: B[2].w, h: B[2].h, pulse: true, tap: function () { pick = 'home'; return null; } }
-    ];
-    Town.outline(2.4);
-    await Engine.until(function () { return pick; });
-    st.spots = [];
+    var q = HO().second;
+    await say(q.slice(0, -1));
+    var pick = (await UI.choose(q[q.length - 1], HO().pick)) === 0 ? 'second' : 'home';
     if (pick === 'second') {
       var r = Life.hoesik(s, 2);
       if (r && r.ok) {
@@ -116,7 +108,7 @@ var Out = (function () {
         await say(HO().broke);
         await say(HO().goHome);
       }
-    } else await say(HO().goHome);
+    } else await say(HO().goHome.slice(1)); // 내 대답은 방금 고른 줄이다
     await Engine.fade(1, .35);
   }
 
@@ -171,27 +163,20 @@ var Out = (function () {
     await Engine.fade(0, .35);
     await say(W().lobby(n, cashed));
     if (n) {
-      await say(W().envelope);
-      // 5만 원짜리를 봉투에 넣고, 봉투를 축의대에 낸다
+      // 얼마 넣을지는 대사 선택지로 고른다 (5만 원권이 한 장뿐이면 고를 것 없이 그대로 넣는다). 넣고 나면 축의대에 낸다.
       var envBox = st.o.boxes[2];
-      var spots = function () {
-        var list = notes.filter(function (b) { return !b.in; }).map(function (b) { return { id: 'note' + b.i, x: b.x - 4, y: b.y - 4, w: b.w + 8, h: b.h + 8, pulse: true, tap: function () { b.in = true; b.hide = true; env.n++; UI.sfx('page'); envBox.label = '봉투 ' + (env.n * 5) + '만'; return null; } }; });
-        if (env.n) list.push({ id: 'giveEnv', x: GIVE.x, y: GIVE.y, w: GIVE.w, h: GIVE.h, pulse: true, tap: function () { env.given = true; return null; } });
-        return list;
-      };
-      st.spots = spots();
-      var iv = setInterval(function () { st.spots = env.given ? [] : spots(); }, 100);
-      await Engine.until(function () { return env.given; });
-      clearInterval(iv); st.spots = []; envBox.hide = true;
+      var put = n >= 2 ? ((await UI.choose(W().envelope[0], W().giftPick)) === 1 ? 2 : 1) : 1;
+      for (var q = 0; q < put; q++) { notes[q].in = true; notes[q].hide = true; env.n++; UI.sfx('page'); envBox.label = '봉투 ' + (env.n * 5) + '만'; await Engine.sleep(.35); }
+      await Engine.walkTo(370);
+      envBox.hide = true; env.given = true;
       var amount = env.n * 50000, g = Life.wedGift(s, amount, 'cash');
       UI.sfx('coin');
       await say(W().handed(g.ok ? amount : 0));
       if (amount === 50000) await say(W().cheap);
     } else await say(W().noCash);
     await say(late ? W().lateIn : W().ceremony);
-    // 식사 자리: 오랜만에 만난 친구들. 명함을 꺼내거나, 접시를 내려다본다.
+    // 식사 자리: 오랜만에 만난 친구들이 요즘 뭐 하냐고 묻는다. 대답을 고른다.
     await Engine.fade(1, .35);
-    var pick = null;
     // 둥근 식탁 뒤에 둘러앉는다: 사람을 먼저 그리고 배경의 식탁을 그 위에 다시 덮은 뒤, 명함(v7-props 12번)과 접시(13번)를 올린다
     var art = !!PixelArt.v7img('bgBanquet');
     var tb = Town.stage({
@@ -201,14 +186,9 @@ var Out = (function () {
       people: art ? [{ x: 366, y: 278, v: 'dasom', dir: -1, pose: 'sit' }, { x: 437, y: 277, v: 'junho', dir: -1, pose: 'sit' }] : [{ x: 390, y: 330, box: '다솜' }, { x: 470, y: 330, box: '준호' }]
     });
     await Engine.fade(0, .35);
-    await say(W().table(s));
-    tb.spots = [
-      { id: 'card', x: CARD.x - 4, y: CARD.y - 4, w: CARD.w + 8, h: CARD.h + 8, pulse: true, tap: function () { pick = 'fc'; return null; } },
-      { id: 'plate', x: PLATE.x - 4, y: PLATE.y - 4, w: PLATE.w + 8, h: PLATE.h + 8, pulse: true, tap: function () { pick = 'vague'; return null; } }
-    ];
-    Town.outline(2.4);
-    await Engine.until(function () { return pick; });
-    tb.spots = [];
+    var q = W().table(s);
+    await say(q.slice(0, -1));
+    var pick = (await UI.choose(q[q.length - 1], W().jobPick)) === 0 ? 'fc' : 'vague';
     s.wed.job = pick;
     if (pick === 'fc') { tb.o.boxes[1].x = 350; tb.o.boxes[1].y = 258; await say(W().bizCard); await say(W().jobFc(s)); }
     else await say(W().jobVague(s));

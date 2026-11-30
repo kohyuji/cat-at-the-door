@@ -13,7 +13,7 @@ var Story = (function () {
     },
     offer: function (me) {
       return { from: '늘봄손해보험', time: '오후 4:10', preview: '[늘봄손해보험] ' + me + ' 님, 위촉이 확정되었습니다...',
-        body: '[늘봄손해보험] ' + me + ' 님, 보험설계사 위촉이 확정되었습니다. 축하드립니다.\n\n4월 13일(월) 오전 9시까지 새솔지점으로 출근해 주세요.\n\n설계사는 회사 직원이 아니라 위촉 계약을 맺은 개인사업자라 기본급이 없습니다. 첫 달(4월 13일~5월 8일) 계약 수수료는 첫 달 마감일인 5월 8일(금)에 한 번에 지급됩니다.\n\n첫 달에 계약 ' + Life.GOAL + '건을 채우시면 신입 정착지원금도 함께 드립니다.' };
+        body: '[늘봄손해보험] ' + me + ' 님, 보험설계사 위촉이 확정되었습니다. 축하드립니다.\n\n4월 13일(월) 오전 9시까지 새솔지점으로 출근해 주세요.\n\n설계사는 회사 직원이 아니라 위촉 계약을 맺은 개인사업자라 기본급이 없습니다. 계약을 맺을 때마다 계약 수당이 붙고, 첫 달(4월 13일~5월 8일) 수당은 첫 달 마감일인 5월 8일(금)에 한 번에 지급됩니다.\n\n첫 달에 계약 ' + Life.GOAL + '건을 채우시면 신입 정착지원금도 함께 드립니다.' };
     },
     job: { from: '행복슈퍼 사장님', time: '오전 9:40', preview: '주말에 진열 좀 도와줄 사람 찾아요...',
       body: '주말에 진열 좀 도와줄 사람 찾아요. 토요일, 일요일 둘 다 돼요.\n\n오후 3시 전에 가게로 오면 네 시간, 시급 10,320원으로 41,280원 드릴게요. 상자를 나르는 일이라 좀 고돼요.\n\n가게 벽에 공고 붙여 놨어요.' },
@@ -27,7 +27,15 @@ var Story = (function () {
 
   var PRODUCT = { dental: '치아보험', car: '운전자보험', travel: '여행자보험', home: '화재보험', pet: '펫보험', group: '단체상해보험' };
   var SHORT = { dental: '치아', car: '운전자', travel: '여행자', home: '화재', pet: '펫', group: '단체', price: '요금표', contract: '계약서' };
-  var ITEM = { dry: '건사료', wet: '습식 사료', sand: '모래', toy: '쥐돌이', tower: '캣타워', feeder: '자동 급식기', roller: '돌돌이', coffee: '커피', lunch: '도시락', lunchOut: '지안과 점심', vet: '동물병원', hoesik2: '회식 2차', gift: '축의금', parkDrink: '편의점 음료', dateCoffee: '커피와 케이크', dateDinner: '저녁 (각자)', umbrella: '비닐우산', charcoal: '번개탄', robot: '로봇청소기', autoToy: '자동 장난감' };
+  var ITEM = { dry: '건사료', wet: '습식 사료', sand: '모래', toy: '쥐돌이', tower: '캣타워', feeder: '자동 급식기', roller: '돌돌이', coffee: '커피', lunch: '도시락', lunchOut: '지안과 점심', vet: '동물병원', hoesik2: '회식 2차', gift: '축의금', parkDrink: '편의점 음료', dateCoffee: '커피와 케이크', dateDinner: '저녁 (각자)', umbrella: '비닐우산', charcoal: '번개탄', robot: '로봇청소기', autoToy: '자동 장난감', fruit: '딸기 한 팩', repay_borrow: '빌린 돈 미리 갚기', repay_loan: '현금서비스 미리 갚기', repay_card: '카드값 미리 내기', premium: '화식 파우치', autoLitter: '자동 화장실', deluxeTower: '디럭스 캣타워', robotPro: '물걸레 로봇청소기', dress: '봄 원피스' };
+  // 휴대폰 쇼핑 앱. pic은 그림이 오기 전까지 회색 칸에 쓰는 글자, line은 목록 한 줄, desc는 눌렀을 때 뜨는 설명
+  var STORE = {
+    premium: { name: '화식 파우치 6개', pic: '파우치', line: '수분 많은 화식. 습식보다 더 좋아한다.', desc: ['여섯 끼. 먹을 때마다 마음 +2.', '습식 캔과 같은 자리에 놓인다.'] },
+    autoLitter: { name: '자동 화장실', pic: '화장실', line: '볼일을 보면 알아서 치운다.', desc: ['똥을 혼자 치워서 삽질을 안 해도 된다.', '모래는 지금처럼 갈아 줘야 한다.'] },
+    deluxeTower: { name: '디럭스 캣타워', pic: '캣타워', line: '천장까지 닿는 캣타워.', desc: ['혼자 있는 낮에는 지금 캣타워처럼 창밖을 본다.', '쥐돌이로 같이 놀아 주면 마음이 하나 더 오른다.'] },
+    robotPro: { name: '물걸레 로봇청소기', pic: '로봇', line: '밤마다 털도 먼지 발자국도 닦는다.', desc: ['아침이면 바닥 청소가 다 되어 있다.', '정장에 붙은 털은 돌돌이로 떼야 한다.'] },
+    dress: { name: '봄 원피스', pic: '원피스', line: '영화 보러 갈 때 입으면 좋겠다.', desc: ['토요일 영화 약속에 입고 갈 옷.', '옷장에는 출근 정장 아니면 후드티뿐이다.'] }
+  };
   // 슈퍼 진열대에 마우스를 대거나 한 번 누르면 뜨는 설명. 줄마다 한 문장.
   var ITEM_DESC = {
     dry: ['고양이 밥 여덟 끼. 아침저녁 두 번씩 나흘.'],
@@ -41,6 +49,7 @@ var Story = (function () {
     tower: ['혼자 있는 낮에 창밖을 본다.', '출근한 날 마음이 덜 준다.'],
     robot: ['밤마다 돌아서 바닥 털이 더 쌓이지 않게 막는다.', '다 치우지는 못하고, 먼지 발자국은 못 닦는다.'],
     autoToy: ['안 놀아 준 밤에 혼자 놀아서 문 앞에서 울지 않는다.', '마음은 오르지 않는다. 다섯 밤 쓰면 닳는다.'],
+    fruit: ['딸기 한 팩. 끝물이라 조금 싸다.', '옆집 할머니께 갖다 드리면 좋겠다.'],
     charcoal: ['남은 생활비 12,000원을 전부 쓴다.', '이 아이 밥은 살 수 없다.'],
     proDry: ['고양이 밥 여덟 끼.', '남은 생활비 12,000원을 전부 쓴다.'],
     proWet: ['습식 사료 여섯 끼.', '남은 돈으로는 모자란다.']
@@ -115,7 +124,8 @@ var Story = (function () {
     moved: '자판 위에서 내려놓았다', lid: '노트북을 덮고 같이 놀았다',
     aloneHalf: '오전 내내 혼자 있었다', pain: '아픈 채로 하루 종일 혼자 있었다', painNight: '병원에 못 가고 밤새 화장실을 들락거렸다',
     lateHome2: '자정 넘게 현관에서 기다렸다', dateAlone: '쉬는 날 오후를 혼자 보냈다', lateDate: '쉬는 날 저녁까지 혼자 기다렸다',
-    visitOk: '처음 온 손님 손끝에 코를 대 봤다'
+    visitOk: '처음 온 손님 손끝에 코를 대 봤다',
+    premium: '화식 파우치를 싹싹 비웠다', towerPlay: '쥐돌이를 쫓아 캣타워 꼭대기까지 올라갔다'
   };
   function morningNote(n, cat) {
     if (!n) return null;
@@ -166,6 +176,7 @@ var Story = (function () {
       autoToy: j(cat, 'subject') + ' 자동 장난감 깃털을 쫓아다니고 있다. 그래도 자꾸 나를 돌아본다.',
       autoToyWorn: '자동 장난감 깃털이 다 해졌다. 이제 안 돈다.',
       robot: '로봇청소기가 밤새 돌았다. 털 뭉치가 조금 줄었다.',
+      robotPro: '물걸레 로봇청소기가 밤새 돌았다. 바닥이 반들반들하다.',
       sandLow: '모래가 얼마 안 남았네. 새 모래로 갈아 줘야겠다.',
       sandOut: '모래가 다 떨어졌어. 새 모래 부어 줘야 해.',
       noSand: '부을 새 모래가 없네. 퇴근길에 사 와야겠다.',
@@ -179,7 +190,7 @@ var Story = (function () {
     1: [{ who: 'me', text: '7시 40분. 지하철로 50분 걸리니까 8시 10분에는 나가야 9시 조회에 안 늦어.' }, { who: 'me', text: '늦으면 오전 고객님은 기다리다 그냥 가 버린대. 서두르자.' }],
     6: [{ who: 'me', text: '토요일이다. 오늘은 하루가 길어.' }],
     25: [{ who: 'me', text: '내일이 첫 달 마감이다.' }],
-    26: [{ who: 'me', text: '오늘이 마감이고, 수수료 들어오는 날이다.' }]
+    26: [{ who: 'me', text: '오늘이 마감이고, 계약 수당 들어오는 날이다.' }]
   };
 
   function assembly(s, late) {
@@ -300,6 +311,7 @@ var Story = (function () {
     wrongProduct: ['음... 제가 말씀드린 건 그게 아닌데요.', '아, 그건 저랑은 상관없는 것 같아요.'],
     missing: function (product, item) { return '그럼 ' + coverName(product, item) + '은요? 그게 제일 걱정인데요.'; },
     over: function (pr) { return '한 달에 ' + Life.won(pr) + '이요? 생각보다 비싸네요...'; },
+    overPick: ['그럼 보장을 조금 줄여 볼게요.', '그래도 이게 제일 든든해요. 이대로 하시죠.'],
     overOnce: function (pr) { return Life.won(pr) + '이면 그냥 여행 경비에 보탤래요.'; },
     overPush: '음... 좋다고 하시니까, 일단 해 볼게요.',
     ok: '네, 이 정도면 좋네요.',
@@ -310,8 +322,15 @@ var Story = (function () {
   var APPLY = {
     intro: '청약서예요. 질문에 하나씩 답해 주세요.',
     no: ['아니요.', '아니요, 없어요.', '그것도 아니요.'],
-    tell: '그대로 적기',
-    hide: '이건 안 적으셔도 돼요',
+    tell: '말씀하신 대로 ‘예’에 표시할게요.',
+    hide: '그 정도는 ‘아니요’로 하셔도 괜찮아요.',
+    // 고르기 전에 하는 생각: ‘예’로 적으면 무엇이 빠지는지
+    think: {
+      dental: '(‘예’로 적으면 그 어금니는 한동안 보장에서 빠진다. 그럼 안 드신다고 할지도 몰라.)',
+      travel: '(‘예’로 적으면 무릎 치료는 보장에서 빠진다. 그럼 안 드신다고 할지도 몰라.)',
+      pet: '(‘예’로 적으면 피부병 치료는 보장에서 빠진다. 그럼 안 드신다고 할지도 몰라.)',
+      refuse: '(‘예’로 적으면 잇몸 보장은 넣을 수 없다. 이 계약은 안 될지도 몰라.)'
+    },
     toldExclusion: { dental: '말씀해 주셔서 다행이에요. 그 치아는 보장에서 잠시 빠지지만, 나머지는 그대로예요.', travel: '말씀해 주셔서 다행이에요. 무릎 치료는 보장에서 빠지고, 나머지는 그대로예요.', pet: '말씀해 주셔서 다행이에요. 피부병은 보장에서 빠지지만, 다른 병은 그대로예요.' },
     toldRefuse: '솔직히 말씀드리면, 지금은 잇몸 보장을 넣을 수가 없어요. 치료부터 받으시는 게 맞아요.',
     clientThanks: '그렇게 말해 주는 사람은 처음이에요. 주변에 보험 알아보는 사람 있으면 소개할게요.',
@@ -325,6 +344,7 @@ var Story = (function () {
     delay: { c14: '근데 운전 좀 익숙해지면 그때 들게요.', c21: '근데 아직 멀쩡하니까 나중에 들어도 되지 않을까요?' },
     persuade: { c14: '다음 주부터 출퇴근하신다고 하셨죠. 운전을 시작하는 첫날부터 보장이 있어야 해요.', c21: '어머니가 이가 약하셨다고 하셨죠. 치아보험은 이가 건강할 때만 들 수 있고, 들고 나서도 처음 몇 달은 보장이 안 돼요.' },
     persuaded: { c14: '...그러네요. 첫 출근 날부터 되게 해 주세요.', c21: '그럼 멀쩡할 때 들어 둘게요.' },
+    persuadePick: ['(상담 노트에 적어 둔 고객님 말씀을 다시 짚는다)', '네, 그럼 다음에 뵐게요.'],
     later: '그럼 나중에 다시 올게요.',
     rushed: '...설명은 집에 가서 읽어 볼게요.'
   };
@@ -336,12 +356,13 @@ var Story = (function () {
   };
   // 계약이 취소될 때 오는 연락 (지점장)
   var CANCEL = {
-    hide: function (n) { return n + ' 고객님이 해피콜에서, 설계사가 청약서에 알릴 사항을 안 적어도 된다고 했다고 답하셨대요. 계약은 취소됐어요. 내일 아침에 저 좀 봐요.'; },
-    unexplained: function (n) { return n + ' 고객님이 해피콜에서 설명을 제대로 못 들었다고 하셔서, 청약을 철회하셨어요.'; },
-    switch: function (n) { return n + ' 고객님 계약이 승환 점검에 걸렸어요. 예전 보험을 다시 살리고 새 계약은 취소하셨대요.'; },
-    over: function (n) { return n + ' 고객님이 보험료가 부담된다고 청약을 철회하셨어요.'; }
+    hide: function (n) { return n + ' 고객님이 회사 확인 전화에서, 설계사가 전에 아팠던 걸 청약서에 안 적어도 된다고 했다고 답하셨대요. 그렇게 쓴 계약은 나중에 보험금을 못 받으실 수 있어서 취소됐어요. 내일 아침에 저 좀 봐요.'; },
+    unexplained: function (n) { return n + ' 고객님이 회사 확인 전화에서, 보장 안 되는 경우는 설명을 못 들었다고 하셨대요. 그래서 계약을 무르셨어요.'; },
+    switch: function (n) { return n + ' 고객님이 예전 보험을 다시 살리고 새 계약은 취소하셨대요. 멀쩡한 보험을 깨고 갈아타게 하면, 고객님이 반년 안에는 이렇게 되돌릴 수 있어요.'; },
+    over: function (n) { return n + ' 고객님이 보험료가 부담된다고 계약을 무르셨어요. 가입하고 얼마 안 됐을 때는 이유 없이도 무를 수 있거든요.'; }
   };
-  var CANCEL_SHORT = { hide: '알릴 의무를 넘겨서 해피콜에서 취소', unexplained: '설명을 건너뛰어서 철회', switch: '갈아타게 해서 승환 점검에서 취소', over: '예산을 넘겨서 청약철회' };
+  // 영수증에 빨간 줄로 적는 이유
+  var CANCEL_SHORT = { hide: '아팠던 걸 안 적게 해서 취소', unexplained: '설명을 건너뛰어서 고객님이 무름', switch: '예전 보험을 깨게 해서 취소', over: '예산을 넘겨서 고객님이 무름' };
   function bossTalk(s) {
     return [
       { who: 'lead', text: s.me + ' 씨, 청약서에 알릴 사항을 안 적으면 어떻게 되는지 알아요?' },
@@ -369,7 +390,7 @@ var Story = (function () {
   var MONEY = {
     autoOut: function (id, amount, left) { return '[자동이체 출금]\n' + BILL[id].name + ' ' + Life.won(amount) + '\n잔액 ' + Life.won(left); },
     autoFail: function (id, amount) { return '[자동이체 미출금]\n잔액이 부족해 ' + BILL[id].name + ' ' + Life.won(amount) + '이 출금되지 않았습니다.'; },
-    rentDay: function (amount, wallet, pending) { return '오늘은 월세 날이다. 월세와 관리비 ' + Life.won(amount) + ', 통장에는 ' + Life.won(wallet) + '. 수수료 ' + Life.won(pending) + '은 5/8에야 들어온다.'; },
+    rentDay: function (amount, wallet, pending) { return '오늘은 월세 날이다. 월세와 관리비 ' + Life.won(amount) + ', 통장에는 ' + Life.won(wallet) + '. 계약 수당 ' + Life.won(pending) + '은 5/8에야 들어온다.'; },
     rentMsg: '오늘 월세 날이에요. 확인 부탁드립니다.',
     cashHint: '모자란 돈은 카드 현금서비스로 당겨 올 수 있다. 대신 이자가 붙는다.',
     pay: '지금 보내 드릴게요.',
@@ -380,10 +401,13 @@ var Story = (function () {
     deferText: { from: '집주인', body: '네, 8일까지는 기다릴게요. 그 뒤로는 어렵습니다.' },
     cashNote: '카드 현금서비스로 30만 원을 받았다. 다음 카드값에 이자까지 붙어서 나간다.',
     late: '이대로면 연체다. 5/8에 연체료를 더해 내야 한다.',
-    cashSms: function (n) { return '[카드 현금서비스]\n' + Life.won(n) + '이 입금되었습니다.\n이자는 다음 카드 결제일에 함께 청구됩니다.'; }
+    cashSms: function (n) { return '[카드 현금서비스]\n' + Life.won(n) + '이 입금되었습니다.\n이자는 다음 카드 결제일에 함께 청구됩니다.'; },
+    // 은행 앱에서 5/8 전에 미리 갚았을 때
+    earlySms: { loan: function (n, i) { return '[카드 현금서비스]\n' + Life.won(n) + '(이자 ' + Life.won(i) + ' 포함) 즉시 상환이 완료되었습니다.'; }, card: function (n) { return '[신용카드]\n' + Life.won(n) + ' 선결제가 완료되었습니다.'; } },
+    earlyThanks: { boss: ['벌써? 8일에 줘도 되는데.', '잘 받았다. 밥은 잘 챙겨 먹고 다니지?'] }
   };
   function statement(s, p) {
-    var l = [{ label: '첫 달 계약 수수료', amount: p.gross }];
+    var l = [{ label: '첫 달 계약 수당', amount: p.gross }];
     if (p.settle) l.push({ label: '신입 정착지원금', amount: p.settle });
     l.push({ label: '원천징수 3.3%', amount: -p.tax });
     return l;
@@ -403,17 +427,17 @@ var Story = (function () {
   function officeTip(s, who) {
     var left = Math.max(0, Life.GOAL - s.contracts), tips = [];
     if (who === 'lead') {
-      if (s.contracts >= Life.GOAL) tips.push('기준 실적은 채웠어요. 정착지원금은 5월 8일 수수료랑 같이 들어가요.');
+      if (s.contracts >= Life.GOAL) tips.push('기준 실적은 채웠어요. 정착지원금은 5월 8일에 계약 수당이랑 같이 들어가요.');
       else tips.push('지금 ' + s.contracts + '건이에요. 5월 8일까지 ' + left + '건 남았어요.');
-      tips.push('수수료는 계약이 유지돼야 받아요. 무리하게 권한 계약은 금방 취소돼요.');
+      tips.push('계약 수당은 계약이 유지돼야 받아요. 무리하게 권한 계약은 금방 취소되고, 그 수당도 빠져요.');
       tips.push('고객 메모는 집 노트북으로 보냈어요. 읽어 보면 어떤 상품을 찾는지 미리 알 수 있어요.');
       tips.push('피곤하면 하품이 나와요. 일찍 자는 것도 일이에요.');
     } else {
       if (s.fur > 0 && !s.owned.roller) tips.push('소매에 아직 털 있어요. 돌돌이는 역 앞 슈퍼에 있어요.');
       if (s.smell > 0 || (s.today && s.today.notes && s.today.notes.indexOf('smell') >= 0)) tips.push('내일은 고양이 화장실 꼭 치우고 나와요. 냄새는 고객님이 제일 먼저 알아요.');
       tips.push('고객님 말씀 중에 걱정이랑 예산은 꼭 노트에 적어요. 설계할 때 그거 보고 해요.');
-      tips.push('청약서에 예라고 하신 건 그대로 적어요. 해피콜에서 다 물어봐요.');
-      tips.push('이미 보험이 있는 분께는 비어 있는 보장만 채워 드려요. 갈아타게 하면 승환 점검에 걸려요.');
+      tips.push('고객님이 예라고 하신 건 청약서에 그대로 적어요. 계약하고 나면 회사에서 고객님께 확인 전화를 드려서 다 여쭤봐요.');
+      tips.push('이미 보험이 있는 분께는 비어 있는 보장만 채워 드려요. 멀쩡한 보험을 깨고 갈아타게 하면, 고객님이 나중에 되돌리고 새 계약은 취소하실 수 있어요.');
       tips.push('고양이 키우는 고객님한테는 털이 오히려 반가운 얘깃거리예요.');
       tips.push('저녁에 늦게 자면 다음 날 상담 때 하품 나와요. 저도 그랬어요.');
     }
@@ -425,7 +449,7 @@ var Story = (function () {
     return [
       { who: 'lead', text: s.me + ' 씨! 방금 계약으로 ' + s.contracts + '건이에요. 첫 달 기준 ' + Life.GOAL + '건 달성!' },
       { who: 'peer', text: '와, 벌써요? 축하해요!' },
-      { who: 'lead', text: '정착지원금은 5월 8일에 수수료랑 같이 들어가요. 그때까지 계약이 취소되지 않게 잘 챙겨요.' }
+      { who: 'lead', text: '정착지원금은 5월 8일에 계약 수당이랑 같이 들어가요. 그때까지 계약이 취소되지 않게 잘 챙겨요.' }
     ];
   }
   // 집 냉장고에 붙여 둔 돌봄 메모. 검은 화면이 아니라 종이 한 장으로 보여 준다.
@@ -461,7 +485,7 @@ var Story = (function () {
       { who: 'lead', text: '축하해요, ' + s.me + ' 씨. 정착지원금도 오늘 같이 들어가요.' }
     ] : [
       { who: 'lead', text: '첫 달 ' + c + '건이에요. 기준선까지 ' + (Life.GOAL - c) + '건 모자라서 정착지원금은 이번엔 안 나와요.' },
-      { who: 'lead', text: '수수료는 계약한 만큼 들어가요. 다음 달에 다시 해 봐요.' }
+      { who: 'lead', text: '계약 수당은 계약한 만큼 들어가요. 다음 달에 다시 해 봐요.' }
     ];
   }
 
@@ -479,6 +503,7 @@ var Story = (function () {
     knead: function (s) { return [{ who: 'narr', text: '새벽 다섯 시. 얼굴 위에 말랑한 발이 꾹, 꾹.' }]; },
     kneadPet: function (s) { return [{ who: 'narr', text: j(s.cat, 'subject') + ' 골골거린다. 다시 잠들기는 글렀다.' }]; },
     kneadPush: function (s) { return [{ who: 'narr', text: '이불을 머리끝까지 덮었다. 발이 멈췄다.' }]; },
+    kneadPick: function (s) { return ['(' + j(s.cat, 'object') + ' 쓰다듬어 준다)', '(이불을 머리끝까지 덮어쓴다)']; },
     storm: [
       { who: 'peer', text: '오늘 밤에 천둥 친대요. 고양이들은 천둥을 엄청 무서워해요.' },
       { who: 'peer', text: '창문 커튼을 쳐 주면 좀 나아요.' }
@@ -489,12 +514,15 @@ var Story = (function () {
     alarmCat: function (s) { return [{ who: 'narr', text: '알람이 울리지 않았다. 대신 얼굴 위에 말랑한 발이 꾹, 꾹.' }, { who: 'me', text: '...7시 40분. 고마워, ' + j(s.cat, 'call') + '.' }]; },
     alarmLate: function (s) { return [{ who: 'narr', text: '알람이 울리지 않았다.' }, { who: 'me', text: '8시 20분...?! 늦었다!' }]; },
     overtime: function (s) { return [{ who: 'lead', text: '첫 달 마감 전이니까요. 남을 사람은 남아서 한 건 더 해 봐요.' }, { who: 'me', text: '(집에서 ' + j(s.cat, 'subject') + ' 기다릴 텐데.)' }]; },
+    overtimePick: ['저 남아서 한 건 더 할게요.', '저는 오늘 먼저 들어가 볼게요.'],
     waitedAsleep: function (s) { return [{ who: 'narr', text: j(s.cat, 'subject') + ' 현관 매트 위에서 웅크린 채 잠들어 있었다.' }]; },
     lateHome: function (s) { return [{ who: 'narr', text: j(s.cat, 'subject') + ' 현관에서 한참 기다린 얼굴이다.' }]; },
     prep: function (s) { return [{ who: 'me', text: '내일 발표 준비만 하고 자자.' }]; },
     onKeys: function (s) { return [{ who: 'narr', text: '타닥. ' + j(s.cat, 'subject') + ' 자판 위에 앉았다.' }]; },
     prepWork: function (s) { return [{ who: 'narr', text: j(s.cat, 'object') + ' 옆으로 내려놓았다. 슬라이드가 하나씩 채워진다.' }, { who: 'narr', text: j(s.cat, 'subject') + ' 등을 돌리고 앉았다.' }]; },
     prepLid: function (s) { return [{ who: 'narr', text: '노트북을 덮었다.' }, { who: 'me', text: '그래. 오늘은 너랑 놀자.' }]; },
+    prepThink: function (s) { return { who: 'me', text: '(내일 아침 발표인데, 슬라이드가 아직 반이나 남았다.)' }; },
+    prepPick: function (s) { return ['(' + j(s.cat, 'object') + ' 옆으로 내려놓고 발표 준비를 마저 한다)', '(노트북을 덮고 ' + j(s.cat, 'with') + ' 놀아 준다)']; },
     // 5/8 비 오는 퇴근길: 프롤로그의 슈퍼 앞. 이번에는 누군가 내 쪽으로 우산을 기울인다.
     RAIN: {
       start: function (s) { var l = [{ who: 'narr', text: '돌아오는 길, 그날처럼 비가 온다.' }]; if (s.fur > 0) l.push({ who: 'me', text: '소매에 털 한 가닥이 남아 있다. ...그냥 두자.' }); return l; },
@@ -530,12 +558,13 @@ var Story = (function () {
         { who: 'grandma', text: '옆집 사는 사람이야. 요 며칠 밤마다 애기 우는 소리가 나서 와 봤어.' },
         { who: 'grandma', text: '고양이지? 새벽에 그렇게 울면 나도 잠을 못 자.' }
       ]; },
+      pick: ['죄송합니다. 조심할게요.', '(고개만 까딱하고 문을 닫는다)'],
       bow: function (s) { return [
-        { who: 'me', text: '죄송합니다. 제가 이번 주부터 출근을 해서, 낮에 혼자 있다 보니 밤에 우나 봐요. 조심할게요.' },
+        { who: 'me', text: '제가 이번 주부터 출근을 해서, 낮에 혼자 있다 보니 밤에 우나 봐요.' },
         { who: 'grandma', text: '...그래. 우리 영감 살아 있을 때는 개를 키웠어. 짐승은 혼자 두면 울어.' },
         { who: 'grandma', text: '방문 닫지 말고 같이 자 봐. 그럼 덜 울 거야.' }
       ]; },
-      shut: function (s) { return [{ who: 'narr', text: '고개만 까딱하고 문을 닫았다. 복도에서 혀 차는 소리가 들리다가 멀어졌다.' }]; }
+      shut: function (s) { return [{ who: 'narr', text: '문을 닫았다. 복도에서 혀 차는 소리가 들리다가 멀어졌다.' }]; }
     },
     // 4/16 저녁: 옆집 택배가 우리 집 앞에 와 있다
     parcel: {
@@ -558,12 +587,31 @@ var Story = (function () {
     // 가까워진 뒤 어느 저녁: 문고리에 걸린 반찬통
     dish: {
       notice: [{ who: 'narr', text: '현관문 손잡이에 봉지가 걸려 있다. 반찬통에 멸치볶음이 꽉 차 있다.' }, { who: 'narr', text: '쪽지가 붙어 있다. 「많이 했어. 먹어. -302호」' }],
-      eat: [{ who: 'narr', text: '밥에 멸치볶음을 얹어 먹었다. 누가 해 준 반찬은 오랜만이다.' }],
+      eat: [{ who: 'narr', text: '밥에 멸치볶음을 얹어 먹었다. 누가 해 준 반찬은 오랜만이다.' }, { who: 'me', text: '(통은 씻어서 현관에 둬야지. 빈 통으로 돌려드리긴 좀 그런데...)' }],
       back: function (s) { return [
         { who: 'grandma', text: '벌써 다 먹었어? 입에 맞았나 보네.' },
         { who: 'me', text: '네, 정말 맛있었어요. 잘 먹었습니다.' }
-      ]; }
+      ]; },
+      backEmpty: [{ who: 'me', text: '(다음엔 뭐라도 담아 드려야지.)' }],
+      fill: [{ who: 'narr', text: '사 온 딸기를 씻어서 빈 반찬통에 꼭꼭 담았다.' }],
+      backFruit: function (s) { return [
+        { who: 'grandma', text: '아이고, 빈 통이나 주지. 뭘 이런 걸 다 담아 왔어.' },
+        { who: 'me', text: '멸치볶음 정말 맛있었어요. 그냥 드리기 그래서요.' },
+        { who: 'grandma', text: '...그래, 잘 먹을게. 고마워.' }
+      ]; },
+      // 지금은 돌려드릴 수 없을 때 (누르면 한마디)
+      notNow: { morning: '출근 준비할 시간이야. 빈 통은 저녁에 돌려드리자.', late: '이 시간엔 주무실 거야. 내일 돌려드리자.', busy: '지금 말고, 조금 이따 돌려드리자.' }
     },
+    // 찾아갈 때 딸기를 들고 간다
+    fruitVisit: [{ who: 'narr', text: '사 온 딸기 한 팩을 내밀었다.' }, { who: 'grandma', text: '뭘 이런 걸 사 와. 혼자 사는 사람이 돈이 어디 있다고.' }, { who: 'grandma', text: '...그래도 고맙네. 잘 먹을게.' }],
+    // 가까워진 뒤 한 번: 할머니 휴대폰을 봐 드린다
+    gmPhone: [
+      { who: 'grandma', text: '마침 잘 왔다. 이거 좀 봐 줄래? 딸이 손주 사진을 보냈다는데 안 보여.' },
+      { who: 'narr', text: '할머니 휴대폰 메시지 앱에 빨간 숫자 3이 떠 있다. 눌러서 사진을 크게 띄워 드렸다.' },
+      { who: 'grandma', text: '아이고, 우리 강아지. 언제 이렇게 컸어.' },
+      { who: 'me', text: '여기 누르시면 크게 보여요. 사진 보내실 때는 이거 누르시고요.' },
+      { who: 'grandma', text: '딸한테 물어보면 바쁘다고 하고... 고마워. 늙으면 이런 게 제일 어려워.' }
+    ],
     // 찾아가 인사드리기 (몇 번째인지에 따라)
     visit: [
       function (s) { return [{ who: 'grandma', text: '왔어? 고양이는 잘 있고?' }, { who: 'me', text: '네, 요즘은 밤에 덜 울어요.' }, { who: 'grandma', text: '다행이네. 짐승도 사람도 혼자 있으면 울어.' }]; },
@@ -575,6 +623,7 @@ var Story = (function () {
     // 현관 비밀번호: 가까운 사이가 되면 할머니가 먼저 꺼내는 말 (우리 집 현관은 도어락)
     key: {
       offer: [{ who: 'grandma', text: '혼자 살면서 고양이 키우기 쉽지 않지. 늦는 날 있으면 말해.' }, { who: 'grandma', text: '현관 비밀번호 알려 주면 밥은 내가 줄게.' }],
+      pick: ['그럼... 부탁드려도 될까요?', '괜찮아요. 제가 어떻게든 해 볼게요.'],
       give: function (s) { return [{ who: 'me', text: '그럼... 부탁드려도 될까요?' }, { who: 'narr', text: '쪽지에 현관 비밀번호를 적어 드렸다.' }, { who: 'grandma', text: '그럼. 이웃 좋다는 게 뭐야. 늦는 날엔 문자 해.' }, { who: 'narr', text: '할머니 번호를 휴대폰에 저장했다.' }]; },
       keep: function (s) { return [{ who: 'me', text: '괜찮아요. 제가 어떻게든 해 볼게요.' }, { who: 'grandma', text: '그래. 마음 바뀌면 말해.' }]; }
     },
@@ -593,6 +642,7 @@ var Story = (function () {
         { who: 'mate', text: '저는 윤지안이에요. 근데 소매에 털이... 고양이 키우세요? 저희 본가에도 있어요.' },
         { who: 'me', text: '아... 네. 겨울에 데려왔어요.' }
       ]; },
+      pick: ['저... 혹시 새솔지점 가세요?', '(소매를 털고 창밖을 본다)'],
       brush: [{ who: 'narr', text: '소매를 털고 창밖을 봤다. 털은 반쯤 남았다.' }]
     },
     // 점심: 지안의 문자 (4/15, 4/21, 5/4)
@@ -625,7 +675,7 @@ var Story = (function () {
         reply: { mate: '그래요, 저도 어차피 남아요. 서류는 제가 정리할게요. 상담만 해요!' }
       },
       money: {
-        boss: function (s) { return { first: '사장님, 죄송한데 혹시', again: '사장님', final: '사장님, 정말 죄송한데요... 8일에 수수료 들어오면 바로 갚을게요. 10만 원만 빌려주실 수 있을까요?' }; },
+        boss: function (s) { return { first: '사장님, 죄송한데 혹시', again: '사장님', final: '사장님, 정말 죄송한데요... 8일에 첫 수당 들어오면 바로 갚을게요. 10만 원만 빌려주실 수 있을까요?' }; },
         reply: { boss: '그래, 지금 보내 줄게. 갚는 건 들어오면 해.' }
       }
     },
@@ -717,9 +767,9 @@ var Story = (function () {
       out.push({ who: 'narr', text: j(s.cat, 'subject') + ' 말없이 옆에 와서 앉았다.' });
       return out;
     },
-    // 4/28 화요일 밤 (아직 한 번도 답하지 않았으면 답할 말이 뜨지 않는다)
-    text428: '어버이날에 내려오니? 바쁘면 안 와도 된다',
-    reply428: ['그날 일해서 못 가. 대신 전화할게.', '아직 잘 모르겠어.'],
+    // 4/28 화요일 밤: 다음 주 금요일(5/8)이 엄마 생일 (아직 한 번도 답하지 않았으면 답할 말이 뜨지 않는다)
+    text428: '8일이 엄마 생일인 거 알지? 바쁘면 안 내려와도 된다',
+    reply428: ['알지. 그날 일해서 못 가. 대신 전화할게.', '아직 잘 모르겠어.'],
     back428: ['그래. 전화만 해도 엄마는 좋다', '그래. 바쁘면 안 와도 된다'],
     // 사진을 받은 엄마의 답. r: Life.sendPhoto의 결과 (days: 엄마에게 사진을 보낸 날 수)
     photoReply: function (s, r, fromParcel) {
@@ -778,19 +828,19 @@ var Story = (function () {
     parcelOpen: [{ who: 'narr', text: '김치, 멸치볶음, 장조림. 아이스팩은 반쯤 녹아 있다.' }, { who: 'narr', text: '반찬통 사이에 쪽지가 끼워져 있다. 「밥 꼭 챙겨 먹어라. -엄마」' }],
     parcelGot: '잘 받았니? 김치는 금방 시니까 먼저 먹어라',
     eat: [{ who: 'narr', text: '엄마 반찬을 꺼내 밥을 먹었다. 집에서 먹던 맛이다.' }],
-    // 5/8 어버이날
-    morning: function (s) { return [{ who: 'narr', text: '오늘은 어버이날이다.' }, { who: 'me', text: s.mom.promised ? '전화하겠다고 했지.' : '...엄마한테 전화해 볼까.' }]; },
+    // 5/8 엄마 생일
+    morning: function (s) { return [{ who: 'narr', text: '오늘은 엄마 생일이다.' }, { who: 'me', text: s.mom.promised ? '전화하겠다고 했지.' : '...엄마한테 전화해 볼까.' }]; },
     parentsDay: {
       // talked: 오늘 전에 엄마와 통화한 적이 있는지
       open: function (s, bond, talked) {
-        if (bond < 1) return [{ who: 'mom', text: '...여보세요? 너니? 무슨 일 있니?' }, { who: 'me', text: '아니. 오늘 어버이날이잖아.' }, { who: 'mom', text: '...그래. 전화해 줘서 고맙다.' }, { who: 'mom', text: '요즘은 어떻게 지내?' }];
-        return [{ who: 'mom', text: talked ? '여보세요? 응, 엄마야.' : '여보세요? 아이고, 웬일로 전화를 다 하고.' }, { who: 'me', text: '엄마, 오늘 어버이날이잖아. 늘 고마워.' }, { who: 'mom', text: '고맙긴. ' + (s.mom.knows ? '회사는 어때? 힘들지는 않고?' : '요즘은 어때? 지낼 만하니?') }];
+        if (bond < 1) return [{ who: 'mom', text: '...여보세요? 너니? 무슨 일 있니?' }, { who: 'me', text: '아니. 오늘 엄마 생일이잖아. 생일 축하해.' }, { who: 'mom', text: '...그래. 기억하고 있었구나. 고맙다.' }, { who: 'mom', text: '요즘은 어떻게 지내?' }];
+        return [{ who: 'mom', text: talked ? '여보세요? 응, 엄마야.' : '여보세요? 아이고, 웬일로 전화를 다 하고.' }, { who: 'me', text: '엄마, 생일 축하해.' }, { who: 'mom', text: '아이고, 기억했어? ' + (s.mom.knows ? '회사는 어때? 힘들지는 않고?' : '요즘은 어때? 지낼 만하니?') }];
       },
       picks: function (bond) { return bond >= 2 ? ['응, 괜찮아.', '사실... 좀 힘들었어.'] : ['응, 괜찮아.']; },
       fine: function (s, bond) { return bond < 1 ? [{ who: 'mom', text: '그래. 괜찮으면 됐다.' }, { who: 'narr', text: '괜찮다는 말이 오늘도 먼저 나왔다.' }] : [{ who: 'mom', text: '그래. 너는 늘 괜찮다고 하더라.' }, { who: 'mom', text: '엄마는 네 목소리 들으니 됐다.' }]; },
       hard: function (s) { return [{ who: 'mom', text: '...그랬구나.' }, { who: 'mom', text: '말해 줘서 고맙다. 엄마는 그 말이 듣고 싶었다.' }, { who: 'me', text: '...응.' }, { who: 'mom', text: '힘들면 언제든 전화해라.' + (catKnown(s) ? ' ' + j(s.cat, 'to') + '도 안부 전하고.' : '') }]; }
     },
-    noCall: '오늘 바쁘지? 엄마는 괜찮다. 밥 잘 챙겨 먹어라',
+    noCall: '오늘 바쁘지? 엄마 생일이라고 신경 쓰지 마라. 밥 잘 챙겨 먹어라',
     catKnown: catKnown
   };
 
@@ -819,7 +869,7 @@ var Story = (function () {
     family: { title: '우리 집', body: function (s) {
       var items = doorItems(s).map(function (it) { return it.text; }), l = ['첫 달 기준 실적을 채웠다. 정착지원금도 같이 들어왔다.'];
       if (items.length) l.push('현관에 한 달 사이 늘어난 것들이 있다. ' + items.join(', ') + '.');
-      return l.concat(['한 달 전 이 현관에는 내 신발 한 켤레뿐이었다.', '첫 수수료로 ' + j(s.cat, 'of') + ' 펫보험을 들었다. 계약서 맨 위에 처음으로 우리 집 주소를 적었다.']);
+      return l.concat(['한 달 전 이 현관에는 내 신발 한 켤레뿐이었다.', '첫 수당으로 ' + j(s.cat, 'of') + ' 펫보험을 들었다. 계약서 맨 위에 처음으로 우리 집 주소를 적었다.']);
     } },
     both: { title: '두 몸을 건사했다', body: function (s) { return ['첫 달 기준 실적을 채웠다.', '현관을 열면 오늘도 ' + j(s.cat, 'subject') + ' 앉아 있다.']; } },
     catStays: { title: function (s) { return '실적은 아직, ' + j(s.cat, 'topic') + ' 곁에'; }, body: function (s) { return ['첫 달 실적은 모자랐다.', '그래도 밤마다 ' + j(s.cat, 'subject') + ' 내 옆에서 잔다.']; } },
@@ -831,8 +881,8 @@ var Story = (function () {
     oneBody: { title: '한 몸만 건사했다', body: function (s) { return ['첫 달 기준 실적을 채웠다.', '집에 오면 ' + j(s.cat, 'subject') + ' 더 이상 현관에 나와 있지 않다.']; } },
     again: { title: '다시 처음부터', body: function (s) { return ['일도, ' + j(s.cat, 'with') + '의 하루도 잘 풀리지 않았다.', '이건 게임이니까, 처음부터 다시 해 볼 수 있다.']; } },
     debt: { title: '다음 달의 나에게', body: function (s) {
-      var left = s.paid ? -s.paid.wallet : 0, l = ['5/8, 첫 수수료가 들어왔다. 미뤄 둔 돈을 갚고 나니 ' + Life.won(left) + '이 모자랐다.'];
-      if (s.loan) l.push('혼자 버티려고 받은 현금서비스는 이자까지 붙어 돌아왔다.');
+      var left = s.paid ? -s.paid.wallet : 0, l = ['5/8, 첫 달 계약 수당이 들어왔다. 미뤄 둔 돈을 갚고 나니 ' + Life.won(left) + '이 모자랐다.'];
+      if (s.loan || s.loanBack) l.push('혼자 버티려고 받은 현금서비스는 이자까지 붙어 돌아왔다.');
       return l.concat(['모자란 돈은 다음 달의 내가 갚아야 한다.', '그래도 ' + j(s.cat, 'subject') + ' 현관에서 기다린다. 다음 달에는 누군가에게 먼저 말을 꺼내 볼까.']);
     } },
     emptyBowl: { title: '빈 밥그릇', body: function (s) { return ['밥그릇이 너무 자주 비어 있었다.', '어느 날 아침, ' + j(s.cat, 'subject') + ' 열린 창틈으로 나가 슈퍼 앞으로 돌아갔다. 슈퍼 사장님이 밥을 챙겨 준다고 한다.', '이건 게임이니까, 처음부터 다시 해 볼 수 있다.']; } }
@@ -855,7 +905,7 @@ var Story = (function () {
     clumsy: '실적도 마음도 조금씩 모자라면',
     oneBody: '기준은 채웠지만 마음이 한 칸 이하',
     again: '일도 고양이도 잘 안 풀리면',
-    debt: '5/8에 수수료가 들어와도 미룬 돈을 다 갚지 못하면',
+    debt: '5/8에 계약 수당이 들어와도 미룬 돈을 다 갚지 못하면',
     emptyBowl: '밥그릇이 너무 자주 비면'
   };
 
@@ -962,6 +1012,7 @@ var Story = (function () {
     postpone: function (name) { return '고객님, 정말 죄송합니다. 집에 급한 일이 생겨서 오늘 2시 상담을 다음으로 미룰 수 있을까요?'; },
     postponed: '아 네... 그럼 제가 다음에 다시 연락드릴게요.',
     leadOk: function (s) { return [L('me', '지점장님, 고양이가 아파서 오늘 오후에는 들어가 봐야 할 것 같아요.'), L('lead', '...그래요. 대신 그 고객님은 꼭 다시 잡아요.')]; },
+    noonPick: ['오후 상담은 하고, 퇴근하자마자 데려가자. 병원은 9시까지 하니까.', '2시 상담은 미루고 지금 데려가자.'],
     stay: function (s) { return [L('me', '퇴근하고 바로 데려가자. 9시까지 하니까.')]; },
     eveHome: function (s, noon) { return [L('narr', j(s.cat, 'subject') + ' 화장실 앞에 웅크리고 있다. ' + (noon ? '오전 내내' : '하루 종일') + ' 이랬을까.'), L('me', '이동장... 지금 데려가자.')]; },
     suitFirst: [L('me', '병원에서 바로 출근해야 하니까, 정장부터 입자.')],
@@ -982,6 +1033,8 @@ var Story = (function () {
     desk: function (s) { return [L('desk', oneCat(s) + ' 보호자님, 접수 서류에 사인 한 번만 해 주세요.')]; },
     // 이동장을 들고 일어서려다 머뭇거린다 (그 이동장을 누르면 맡아 준다)
     hold: [L('me', '제가 보고 있을게요. 다녀오세요.'), L('one', '아, 감사해요. 금방 올게요.')],
+    hesitate: function (knew) { return L('narr', (knew ? '고객님이' : '옆 사람이') + ' 이동장을 안은 채 접수대 쪽을 보며 머뭇거린다.'); },
+    holdPick: ['제가 보고 있을게요. 다녀오세요.', '(가만히 앉아 있는다)'],
     holdNot: function (knew) { return [L('narr', (knew ? '고객님은' : '옆 사람은') + ' 이동장을 끌어안고 접수대로 갔다.')]; },
     back: function (s, held) { return held ? [L('one', '덕분에요. ...근데 ' + j(s.cat, 'topic') + ' 어디가 아파서 왔어요?')] : [L('one', '...근데 ' + j(s.cat, 'topic') + ' 어디가 아파서 왔어요?')]; },
     worry: function (s) { var c2 = oneCat(s); return [
@@ -1013,7 +1066,7 @@ var Story = (function () {
     BILL: [['진찰료', 15000], ['소변검사', 30000], ['방사선 촬영 2장', 50000], ['복부 초음파', 45000], ['진통소염 주사', 20000], ['내복약 5일분', 20000]],
     EXTRA: ['피하 수액', 50000],
     paid: function (amount) { return [L('narr', '체크카드를 내밀었다. ' + won(amount) + '.')]; },
-    card: function (amount) { return [L('narr', '통장 잔액이 모자라 신용카드로 긁었다. ' + won(amount) + '. 카드값은 5/8 수수료가 들어온 뒤에 나간다.')]; },
+    card: function (amount) { return [L('narr', '통장 잔액이 모자라 신용카드로 긁었다. ' + won(amount) + '. 카드값은 5/8 계약 수당이 들어온 뒤에 나간다.')]; },
     irony: [L('me', '(남의 집 고양이 보험은 권하면서, 정작 우리 집 애는 아무것도 안 들어 놨네.)')],
     home: function (s) { return [L('narr', '집에 오자 ' + j(s.cat, 'subject') + ' 이동장에서 나와 곧장 물그릇으로 갔다.')]; },
     med: function (s) { return '가루약을 밥에 섞었다. ' + j(s.cat, 'subject') + ' 냄새를 한 번 맡더니 먹는다.'; }
@@ -1028,7 +1081,7 @@ var Story = (function () {
       L('one', (signed ? '아, 그리고 이게 저희 ' : '오늘 감사했어요. 아, 이게 저희 ') + c2 + '예요. 세 살이요.'),
       L('narr', '고객님이 휴대폰 화면을 내민다. 소파 위에 배를 드러내고 누운 회색 고양이.')
     ]; },
-    pick: ['내 고양이 사진 보여 드리기', '귀엽네요'],
+    pick: function (s) { return ['저도 고양이 키워요. 보실래요?', '귀엽네요.']; },
     show: function (s) { return [
       L('narr', '휴대폰을 꺼내 ' + j(s.cat, 'bare') + ' 사진을 보여 드렸다.'),
       L('one', '오, 이름이 뭐예요?'),
@@ -1052,6 +1105,12 @@ var Story = (function () {
     parkYes: '좋아요! 공원 입구에서 봬요.',
     parkNo: '네네, 푹 쉬세요!',
     parkGo: [L('me', '4시에 공원이었지. 슬슬 나가 볼까.')],
+    // 약속보다 일찍 나가서 기다릴 때
+    parkEarly: function (s) { return [L('narr', '4시까지는 아직 시간이 남았다. 벤치에 앉아 기다렸다.'), L('narr', '강아지를 산책시키는 사람, 자전거를 배우는 아이, 그늘에서 졸고 있는 할아버지.'), L('me', '(이렇게 밖에 가만히 앉아 있어 본 게 언제였더라.)')]; },
+    parkCame: [L('one', '어, 먼저 와 계셨네요! 제가 늦은 줄 알았어요.'), L('me', '아니에요. 제가 일찍 나왔어요.')],
+    movieEarly: function (s) { return [L('narr', '역 앞 영화관. 2시까지는 아직 시간이 남아서 로비에서 기다렸다.'), L('narr', '팝콘 냄새가 난다. 상영 시간표를 올려다보다가, 무슨 영화를 보는지 안 물어봤다는 걸 알았다.')]; },
+    movieCame: [L('one', '벌써 와 계셨어요? 저도 일찍 온다고 온 건데.')],
+    movieTickets: '성훈 씨가 예매해 둔 표 두 장을 흔들었다.', // 일찍 와서 기다렸으면 영화관 첫 줄 대신
     park: function (s) { var c2 = oneCat(s); return [
       L('narr', '동네 공원. 벚꽃은 다 졌고, 나무마다 연두색 잎이 올라와 있다.'),
       L('narr', '공원 앞 편의점에서 음료 두 개를 샀다.'),
@@ -1070,26 +1129,57 @@ var Story = (function () {
     dateYes: '좋아요! 2시에 영화관 앞에서 봬요.',
     dateNo: '아쉽다ㅠㅠ 다음에 봐요!',
     dateGo: [L('me', '2시에 영화관이었지. 이제 나가야겠다.')],
-    movie: function (s) { return [
-      L('narr', '역 앞 영화관. 성훈 씨가 예매해 둔 표 두 장을 흔들었다.'),
-      L('narr', '두 시간이 금방 갔다. 고양이가 나오는 장면에서 둘이 동시에 웃었다.')
-    ]; },
+    // 영화관 앞: 고양이 털은 둘 다 묻어 있다. 새 옷을 샀든 후드티를 입었든, 성훈 씨는 그대로 웃는다.
+    movie: function (s) {
+      var l = [L('narr', '역 앞 영화관. 성훈 씨가 예매해 둔 표 두 장을 흔들었다.')];
+      if (s.owned && s.owned.dress) l.push(
+        L('one', '오, 오늘 옷 예쁘네요.'),
+        L('narr', '새로 산 원피스 소매에 벌써 털 몇 가닥이 붙어 있다. 나오기 전에 분명히 다 뗐는데.'));
+      else l.push(
+        L('narr', '성훈 씨가 내 소매를 내려다봤다. 후드티에 털이 잔뜩 붙어 있다.'),
+        L('me', '아... 나오기 전에 돌돌이로 다 뗀 건데.'),
+        L('narr', '성훈 씨가 웃으면서 자기 소매를 들어 보였다. 회색 털이 잔뜩 묻어 있다.'),
+        L('one', '저도요. 떼다가 포기했어요.'));
+      return l.concat([L('narr', '두 시간이 금방 갔다. 고양이가 나오는 장면에서 둘이 동시에 웃었다.')]);
+    },
+    // 카페: 실적 이야기에 성훈 씨는 교훈 대신 자기 얘기를 한다. 그다음은 그동안 있었던 일 하나.
     cafe: function (s) {
-      var o = s.one || {}, why = o.carrier !== undefined && o.carrier !== null ? '그날 대기실에서 이동장 맡아 준 거요. 그런 건 그래프에 안 붙잖아요. 저는 그게 더 기억나요.'
-        : (s.sent || []).some(function (e) { return e.who === 'one'; }) ? '보내 준 ' + j(s.cat, 'bare') + ' 사진, 저 아직 갖고 있어요. 그런 건 그래프에 안 붙잖아요.'
-        : '상담 끝나고 ' + j(s.cat, 'bare') + ' 사진 보여 준 거요. 그런 건 그래프에 안 붙잖아요.';
-      return [
+      var o = s.one || {}, c2 = oneCat(s), l = [
         L('narr', '영화관 옆 카페. 커피 두 잔과 케이크 한 조각은 내가 샀다.'),
         L('one', '요즘 일은 어때요? 실적 같은 거 힘들지 않아요?'),
         L('me', '...솔직히 힘들어요. 지점 벽에 그래프가 있거든요. 매일 제 칸이 얼마나 짧은지 보여요.'),
-        L('one', '저는 그림 한 장 넘기면 끝이라, 그런 건 잘 모르지만...'),
-        L('one', why)
+        L('one', '아, 저는 그게 은행 앱이에요. 일 없는 달엔 아예 안 열어요.'),
+        L('narr', '나도 모르게 웃음이 났다.')
       ];
+      if (o.carrier !== undefined && o.carrier !== null) l.push(
+        L('one', '그래도 그날 대기실에서, 제 이동장 들고 계셨잖아요. 본인 고양이도 아파서 온 건데.'),
+        L('me', '...그냥 옆에 있었으니까요.'),
+        L('one', '그쵸. 그냥 옆에 있었으니까.'),
+        L('narr', '성훈 씨가 케이크 접시를 내 쪽으로 밀었다.'));
+      else if ((s.sent || []).some(function (e) { return e.who === 'one'; })) l.push(
+        L('one', '아, 그리고 보내 준 ' + j(s.cat, 'bare') + ' 사진이요. 저 그거 배경 화면 했어요.'),
+        L('me', '네?'),
+        L('one', c2 + '가 보면 질투할 거예요.'),
+        L('narr', '성훈 씨가 휴대폰을 뒤집어 보여 줬다. 진짜였다.'));
+      else l.push(
+        L('one', '그래도 처음 상담 받던 날, 모르는 거 몇 번을 물어봐도 끝까지 설명해 주셨잖아요.'),
+        L('one', '저는 그게 좋았어요. 그날 집에 가서 약관 다시 안 찾아봤어요.'),
+        L('narr', '성훈 씨가 케이크 접시를 내 쪽으로 밀었다.'));
+      // 새 옷을 사 입고 왔으면: 성훈 씨는 후드티도 좋았다고 한다
+      if (s.owned && s.owned.dress) l.push(
+        L('one', '근데 고양이 털은 무슨 옷을 입어도 붙더라고요. 다음엔 편하게 후드티 입고 와요. 털 붙어도 괜찮아요.'),
+        L('me', '(...6만 9천 원.)'));
+      return l;
     },
     dinnerAsk: [L('one', '벌써 6시네요. 저녁도 먹고 갈래요? 이 근처에 파스타 잘하는 데 있어요.')],
     dinner: function (s) { return [L('narr', '파스타 집. 각자 계산했다.'), L('narr', '밥을 먹는 내내 ' + j(s.cat, 'bare') + ' 밥그릇이 머릿속에 떠올랐다.')]; },
+    dinnerPick: function (s) { return ['좋아요, 가요.', j(s.cat, 'bare') + ' 밥 시간이라 오늘은 들어가 볼게요.']; },
     goHome: function (s) { return [L('me', j(s.cat, 'bare') + ' 밥 시간이라 오늘은 들어가 볼게요.'), L('one', '그럼요. ' + oneCat(s) + '도 지금쯤 밥 달라고 울고 있을 거예요.'), L('one', '다음엔 제가 살게요.')]; },
     dateMissed: '혹시 무슨 일 있어요? 괜찮으면 연락 줘요.',
+    // 영화 약속을 잡은 저녁: 뭘 입고 가지 (쇼핑 앱이 원피스를 바로 보여 준다)
+    dressThink: [L('me', '(토요일에 뭐 입고 가지. 옷장에는 출근 정장 아니면 후드티뿐인데.)'), L('me', '(옷이나 좀 볼까.)')],
+    dressBuy: [L('me', '(6만 9천 원... 그래도 영화 보러 가는 건데.)')],
+    dressSkip: [L('me', '(그냥 후드티 입고 가자. 털은 돌돌이로 떼면 되지.)')],
     // 5/5(화, 어린이날) 우리 집에 고양이를 보러 온다
     visitText: function (s) { return { body: '어린이날에 ' + j(s.cat, 'bare') + ' 보러 가도 돼요? 고양이 간식 하나 들고 갈게요ㅎㅎ\n\n3시쯤 어때요?', replies: ['좋아요. 3시에 오세요', '집이 좀 어수선해서... 다음에요'] }; },
     visitYes: '좋아요! 3시에 갈게요.',
@@ -1100,8 +1190,9 @@ var Story = (function () {
       late: [L('one', '조금 늦었죠? 간식 고르다가요ㅎㅎ')],
       enter: function (s) { return [L('one', '실례합니다. 와, 여기가 ' + j(s.cat, 'bare') + ' 집이구나.'), L('narr', '현관 쪽을 보던 ' + j(s.cat, 'subject') + ' 쏜살같이 소파 밑으로 들어갔다.')]; },
       wait: function (s) { return [L('one', '아, 괜찮아요. 처음 보는 사람 오면 원래 숨어요. 저희 ' + oneCat(s) + '도 그래요.'), L('one', '억지로 꺼내면 더 무서워해요. 그냥 앉아서 기다려 봐요.')]; },
-      sitHint: [L('me', '(나도 옆에 가만히 앉아 있어 볼까.)')],
-      grab: function (s) { return [L('narr', '손을 뻗자 ' + j(s.cat, 'subject') + ' 소파 밑 더 깊이 들어갔다.'), L('me', '...가만히 있으랬지.')]; },
+      under: function (s) { return L('narr', '소파 밑 어둠 속에서 ' + j(s.cat, 'of') + ' 꼬리 끝만 보인다.'); },
+      pick: ['(성훈 씨 옆에 앉아서 기다린다)', '(소파 밑으로 손을 넣어 꺼내 본다)'],
+      grab: function (s) { return [L('narr', '손을 뻗자 ' + j(s.cat, 'subject') + ' 소파 밑 더 깊이 들어갔다.'), L('one', '아... 조금만 더 기다려 봐요. 나올 거예요.')]; },
       peek: function (s) { return [L('narr', '소파 밑에서 코끝이 나왔다.')]; },
       sniff: function (s) { return [
         L('narr', j(s.cat, 'subject') + ' 한 발씩 다가와 성훈 씨 손끝에 코를 대고 한참 냄새를 맡는다.'),
@@ -1119,6 +1210,50 @@ var Story = (function () {
   };
 
   // 4/24(금) 첫 회식
+  // 휴대폰으로 거는 짧은 통화 (엄마 말고). 집에 있을 때, 한 사람에게 하루 한 번.
+  // x: { n(그 사람에게 건 횟수, 0부터), meal('아침'|'점심'|'저녁'), late(밤 9시 넘음), next('내일'|'수요일에' 다음에 지점에서 보는 날),
+  //      owe(부탁을 들어준 뒤 아직 고맙다고 못 했는지), appt(성훈 씨와 다음 약속: park|date|visit) }
+  var CALL = {
+    mate: function (s, x) {
+      var l = Life.day(s).kind === 'off'
+        ? [L('mate', x.n ? '네, 지안이에요. 오늘은 또 무슨 일이에요?' : '여보세요? 쉬는 날에 웬일이에요?'), L('me', '그냥, 뭐 하나 해서요.'), L('mate', '누워서 드라마 보고 있었어요. 출근 생각하면 벌써 싫어요.'), L('me', '저도요.')]
+        : [L('mate', x.n ? '네, 지안이에요. 또 무슨 일 있어요?' : '어? 웬일이에요, 전화를 다 하고.'), L('me', '그냥요. 오늘 고생했다고요.'), L('mate', '뭐예요, 갑자기. ' + meName(s) + ' 씨도 고생했어요.')];
+      if (x.owe) l.push(L('me', '그때 도와준 거, 진짜 고마웠어요.'), L('mate', '에이, 동기끼리요. 다음에 커피나 사요.'));
+      return l.concat([L('mate', x.next + ' 지점에서 봐요. ' + j(s.cat, 'to') + ' 안부 전해 주고요.')]);
+    },
+    grandma: function (s, x) {
+      if (x.late) return [L('narr', '신호만 한참 가다가 끊겼다. 할머니는 벌써 주무시나 보다.')];
+      var l = [L('grandma', x.n ? '여보세요? 응, 옆집이구나.' : '여보세요? ...아이고, 옆집이네. 웬일로 전화를 다 하고.'), L('me', '할머니, ' + x.meal + '은 드셨어요?'), L('grandma', '먹었지. 혼자 먹으니까 그냥 대충 먹었어.')];
+      if (x.owe) l.push(L('me', '그날 ' + j(s.cat, 'object') + ' 챙겨 주셔서 정말 고마웠어요.'), L('grandma', '고맙긴. 이웃끼리 그 정도는 하는 거지.'));
+      if (!s.hidden) l.push(L('grandma', '고양이는 잘 있고?'), L('me', '네, 잘 있어요.'));
+      return l.concat([L('grandma', '그래, 그럼 됐다. 어서 쉬어.')]);
+    },
+    boss: function (s, x) {
+      var l = [L('boss', x.n ? '네, 행복슈퍼입니다. 아, 또 전화했네요.' : '네, 행복슈퍼입니다. ...아, 그 고양이 데려간 분이구나.'), L('me', '그냥요. 요즘 가게는 괜찮으세요?'), L('boss', '괜찮긴요, 그냥 그렇죠. ' + j(s.cat, 'topic') + ' 밥 잘 먹어요?'), L('me', '네, 잘 먹어요.')];
+      if (s.borrowed && !s.borrowed.back && s.borrowed.who === 'boss') l.push(L('me', '빌려주신 돈은 8일에 꼭 갚을게요.'), L('boss', '그 얘기 하려고 전화했어요? 됐어요, 천천히 해요.'));
+      return l.concat([L('boss', '사료 떨어지면 와요. 하나 남겨 둘게요.')]);
+    },
+    one: function (s, x) {
+      var c2 = oneCat(s), l = x.n % 2 === 0
+        ? [L('one', '여보세요? 아, ' + meName(s) + ' 씨!'), L('me', '그냥... ' + c2 + '는 잘 있나 해서요.'), L('one', '지금 제 키보드 위에서 자요. 덕분에 일을 못 하고 있어요.'), L('me', '저희 ' + j(s.cat, 'bare') + '도 그래요.'), L('narr', '둘이서 한참 웃었다.')]
+        : [L('one', '여보세요? 또 전화 줬네요.'), L('me', '그냥 좀 심심해서요.'), L('one', '저도요. 그림 마감 끝나서 멍하니 있었어요.')];
+      if (x.owe) l.push(L('me', '그날 ' + j(s.cat, 'object') + ' 챙겨 줘서 정말 고마웠어요.'), L('one', '별말씀을요. 저도 덕분에 ' + j(s.cat, 'with') + ' 놀았어요.'));
+      var bye = x.apptToday ? (x.appt === 'visit' ? '그럼 이따 갈게요.' : '그럼 이따 봬요.') : { park: '그럼 일요일에 공원에서 봬요.', date: '그럼 토요일에 영화관 앞에서 봬요.', visit: '그럼 화요일에 ' + j(s.cat, 'bare') + ' 보러 갈게요.' }[x.appt];
+      return l.concat([L('one', bye || '전화 줘서 좋았어요. 들어가요.')]);
+    },
+    // 아직 고객님일 때: 일 말고는 걸 일이 없다
+    oneClient: [L('me', '(...고객님께 일 말고 전화할 일은 없지.)'), L('narr', '전화를 걸려다 말았다.')]
+  };
+  // 쇼핑 앱에서 주문한 물건이 온 날 (일하는 날은 퇴근하고 현관 앞에서, 쉬는 날은 아침에 벨이 울린다)
+  var STORE_GOT = {
+    door: '문 앞에 와 있던 택배 상자를 들고 들어왔다.',
+    bell: '초인종이 울렸다. 문 앞에 택배 상자가 놓여 있다.',
+    premium: function () { return [L('me', '화식 파우치 왔다. 습식 캔 자리에 넣어 둬야지.')]; },
+    autoLitter: function (s) { return [L('narr', '자동 화장실을 꺼내 원래 화장실 자리에 놓고 모래를 옮겨 부었다.')].concat(s.hidden ? [] : [L('narr', j(s.cat, 'subject') + ' 한참 냄새를 맡더니 쏙 들어가 본다.')]); },
+    deluxeTower: function (s) { return [L('narr', '디럭스 캣타워를 조립했다. 천장에 거의 닿는다.')].concat(s.hidden ? [] : [L('narr', j(s.cat, 'subject') + ' 맨 위 칸까지 단숨에 올라갔다.')]); },
+    robotPro: function () { return [L('narr', '물걸레 로봇청소기를 충전기에 꽂았다. 오늘 밤부터 돈다.')]; },
+    dress: function () { return [L('me', '원피스 왔다. 토요일에 이거 입고 가야지.')]; }
+  };
   var HOESIK = {
     notice: { from: '새솔지점 단톡', time: '오전 8:30', body: '[공지] 이번 주 금요일(4/24) 저녁 7시, 지점 앞 고깃집에서 신입 환영 회식합니다. 다들 시간 비워 두세요.' },
     think: [L('me', '오늘 회식이면 늦게 들어갈 텐데...')],
@@ -1131,6 +1266,7 @@ var Story = (function () {
       return l.concat([L('peer', '그럼요. 그래도 그때 고객님들이 아직도 저한테 전화해요.'), L('narr', '1차는 지점장님이 계산하셨다.')]);
     },
     second: [L('peer', '2차 노래방 갈 사람!'), L('lead', '신입들은 오늘 빠지면 안 되지. 2차는 각자 2만 원씩 모아요.')],
+    pick: ['저도 갈게요!', '저는 집에 고양이가 있어서... 먼저 들어가 볼게요.'],
     broke: [L('me', '(2만 원... 통장에 그것도 없다.)')],
     goHome: [L('me', '저는 집에 고양이가 있어서... 먼저 들어가 볼게요.'), L('lead', '고양이? ...그래요, 조심히 들어가요.')],
     go2: function (s) { return [
@@ -1160,6 +1296,7 @@ var Story = (function () {
     // 축의대
     lobby: function (n, cashed) { return [L('narr', '봄결웨딩홀 3층. 축의대 앞에 줄이 길다.'), L('narr', n ? '역 ATM에서 5만 원짜리 ' + (n > 1 ? '두 장' : '한 장') + '을 뽑아 왔다.' + (cashed ? ' 통장이 모자라 카드 현금서비스로 뽑았다.' : '') : '역 ATM에 들렀지만, 뽑을 돈이 없었다.')]; },
     envelope: [L('me', '얼마 넣을까.')],
+    giftPick: ['(5만 원을 넣는다)', '(10만 원을 넣는다)'],
     handed: function (amount) { return [L('narr', '봉투에 ' + won(amount) + '을 넣어 냈다. 방명록에 이름을 쓰고 식권을 받았다.')]; },
     cheap: [L('me', '(요즘 식대가 비싸다던데... 그래도 지금은 이게 최선이다.)')],
     noCash: [L('narr', '봉투에 넣을 돈이 없다. 방명록에 이름만 쓰고 들어갔다.')],
@@ -1186,7 +1323,7 @@ var Story = (function () {
   };
 
   return {
-    opening: opening, phone: phone, MOM: MOM, CONTACT: CONTACT, contactName: contactName, PRODUCT: PRODUCT, SHORT: SHORT, ITEM: ITEM, ITEM_DESC: ITEM_DESC, CLIENT: CLIENT, ORDINAL: ORDINAL,
+    opening: opening, phone: phone, MOM: MOM, CONTACT: CONTACT, contactName: contactName, PRODUCT: PRODUCT, SHORT: SHORT, ITEM: ITEM, ITEM_DESC: ITEM_DESC, STORE: STORE, STORE_GOT: STORE_GOT, CALL: CALL, CLIENT: CLIENT, ORDINAL: ORDINAL,
     MARK_NOTE: MARK_NOTE, COVER: COVER, coverName: coverName, TALK: TALK, QUESTIONS: QUESTIONS, EXPLAIN: EXPLAIN, DESIGN: DESIGN, APPLY: APPLY, SIGN: SIGN, CANCEL: CANCEL, CANCEL_SHORT: CANCEL_SHORT, bossTalk: bossTalk, BILL: BILL, billNotice: billNotice, MONEY: MONEY, statement: statement, officeTip: officeTip, goalReached: goalReached, careNote: careNote, careFresh: careFresh,
     CAUSE: CAUSE, LOST: LOST, HEART: HEART, morningNote: morningNote, catLine: catLine, DAY_INTRO: DAY_INTRO,
     assembly: assembly, senior: senior, seniorSmell: seniorSmell, TUTORIAL: TUTORIAL, CONSULT: CONSULT, leaveOffice: leaveOffice, groupOffer: groupOffer,

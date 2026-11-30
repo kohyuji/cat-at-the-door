@@ -1,7 +1,7 @@
 /* 휴대폰과 게임을 잇는 곳, 그리고 엄마 줄기.
    - Phone이 묻는 것(오늘 날짜, 누구와 나눈 대화인지, 사진, 은행)에 게임 상태로 답한다.
    - 엄마: 답하지 않은 문자 37통이 쌓인 대화방. 고양이 사진 한 장이 첫 답장이 된다.
-     사진을 받은 엄마가 전화를 걸어 오고, 반찬을 부치고, 어버이날(5/8 금요일, 출근하는 날) 아침에 전화할 수 있다.
+     사진을 받은 엄마가 전화를 걸어 오고, 반찬을 부치고, 엄마 생일(5/8 금요일, 출근하는 날) 아침에 전화할 수 있다.
    값은 Life(momTouch, momSend, momOpen), 글은 Story.MOM, 여기서는 장면과 휴대폰. */
 var Mom = (function () {
   'use strict';
@@ -109,10 +109,22 @@ var Mom = (function () {
     });
     var lost = s.pending.reduce(function (n, e) { return n + (e.status !== 'active' ? e.amount : 0); }, 0);
     var borrowed = [];
-    if (s.borrowed && !s.borrowed.back) borrowed.push({ when: Life.DAYS[s.borrowed.day].date, name: Story.CONTACT[s.borrowed.who] || '', note: '5/8에 갚기', amount: s.borrowed.amount });
-    if (s.loan && !s.paid) borrowed.push({ when: Life.DAYS[s.loan.day].date, name: '카드 현금서비스', note: '이자 포함, 다음 카드값', amount: s.loan.amount + Life.loanInterest(s) });
-    if (s.card && s.card.amount && !s.card.back) borrowed.push({ when: Life.DAYS[s.card.items[0].day].date, name: '신용카드', note: s.card.items.map(function (x) { return Story.ITEM[x.item]; }).join(', ') + ' · 다음 카드값', amount: s.card.amount });
+    // early: 지금 미리 갚으면 드는 돈 (현금서비스는 오늘까지의 이자만)
+    if (s.borrowed && !s.borrowed.back) borrowed.push({ id: 'borrow', when: Life.DAYS[s.borrowed.day].date, name: Story.CONTACT[s.borrowed.who] || '', note: '5/8에 갚기', amount: s.borrowed.amount, early: Life.earlyCost(s, 'borrow') });
+    if (s.loan && !s.paid) borrowed.push({ id: 'loan', when: Life.DAYS[s.loan.day].date, name: '카드 현금서비스', note: '5/8까지 두면 이자 ' + Life.won(Life.loanInterest(s)), amount: s.loan.amount + Life.loanInterest(s), early: Life.earlyCost(s, 'loan'), interest: Life.loanInterest(s, s.day) });
+    if (s.card && s.card.amount && !s.card.back) borrowed.push({ id: 'card', when: Life.DAYS[s.card.items[0].day].date, name: '신용카드', note: s.card.items.map(function (x) { return Story.ITEM[x.item]; }).join(', ') + ' · 5/8 카드값', amount: s.card.amount, early: Life.earlyCost(s, 'card') });
     return { wallet: s.wallet, out: out, pending: s.paid ? 0 : Life.pendingTotal(s), lost: lost, borrowed: borrowed, canCash: Life.canCash(s) && !s.paid, cash: Life.CASH.amount };
+  }
+  // 은행 앱에서 미리 갚기: 갚은 뒤 받는 문자 (사장님은 직접 답장)
+  function repay(what) {
+    var s = S(); if (!s || pro()) return null;
+    var who = s.borrowed && s.borrowed.who, before = what === 'loan' ? Life.loanInterest(s, s.day) : 0;
+    var r = Life.repayEarly(s, what); if (!r.ok) return r;
+    var M = Story.MONEY;
+    if (what === 'loan') Phone.drop({ from: '은행', time: now().label, body: M.earlySms.loan(r.amount, before) });
+    if (what === 'card') Phone.drop({ from: '은행', time: now().label, body: M.earlySms.card(r.amount) });
+    if (what === 'borrow' && M.earlyThanks[who]) setTimeout(function () { M.earlyThanks[who].forEach(function (b, i) { setTimeout(function () { Phone.drop({ from: Story.contactName(who, s), time: now(2).label, body: b }); }, i * 1400); }); }, 2400);
+    return r;
   }
   function cashText() { Phone.drop({ from: '은행', time: now().label, body: Story.MONEY.cashSms(Life.CASH.amount) }); }
   function cash() {
@@ -124,21 +136,47 @@ var Mom = (function () {
 
   // ---------- 전화 ----------
   function talkedToday(s) { return s.mom.touch && s.mom.touch.talk === s.day; }
+  // 전화 앱 연락처: 엄마와, 문자를 주고받은 사람들 (번호를 아는 사이)
+  var CALLERS = ['mate', 'grandma', 'one', 'boss'];
+  function whoOf(c) { var s = S(); return CALLERS.filter(function (w) { return Story.contactName(w, s) === c; })[0] || null; }
+  function contacts() {
+    var s = S(); if (!s || pro()) return [];
+    return ['엄마'].concat(CALLERS.filter(function (w) { var p = Life.person(s, w); return p && p.met && (Phone.hasRoom(Story.contactName(w, s)) || p.key); }).map(function (w) { return Story.contactName(w, s); }));
+  }
   function canCall(c) {
     var s = S();
-    // 집에 있을 때 (출근 전 아침도), 하루 한 통
-    if (c !== '엄마' || !s || pro() || !atHome() || !(Life.homeTime(s) || s.phase === 'morning') || Home.H.mode === 'night') return false;
-    return !talkedToday(s);
+    // 집에 있을 때 (출근 전 아침도), 한 사람에게 하루 한 통
+    if (!s || pro() || !atHome() || !(Life.homeTime(s) || s.phase === 'morning') || Home.H.mode === 'night') return false;
+    if (c === '엄마') return !talkedToday(s);
+    var w = whoOf(c); if (!w || contacts().indexOf(c) < 0) return false;
+    return (s.seen.calls || {})[w] !== s.day;
   }
   function spentPuff(m) { if (m) Engine.puff({ x: G.hero.x, y: 220, icon: 'clock', text: '+' + m + '분', px: 1 }); }
   // 통화 한 통: 통화 막대를 띄우고, 대사를 나누고, 끝나면 막대를 내린다
-  async function talk(run) {
-    Phone.callStart('엄마');
+  async function talk(run, c) {
+    Phone.callStart(c || '엄마');
     try { await run(); } finally { Phone.callEnd(); }
+  }
+  // 엄마 말고 다른 사람에게 거는 짧은 통화 (Story.CALL). 부탁을 들어준 사람에게는 고맙다고 말하고 빚을 던다.
+  async function callOther(c) {
+    var s = S(), w = whoOf(c), p = Life.person(s, w), C = Story.CALL;
+    if (w === 'one' && !(s.one && s.one.renamed)) { await say(C.oneClient); return; }
+    s.seen.calls = s.seen.calls || {}; s.seen.callN = s.seen.callN || {};
+    s.seen.calls[w] = s.day;
+    var n = s.seen.callN[w] || 0; s.seen.callN[w] = n + 1;
+    var m = s.minute, next = (function () { for (var d = s.day + 1; d < Life.DAYS.length; d++) if (Life.DAYS[d].kind === 'work') return d === s.day + 1 ? '내일' : Life.DAYS[d].wd + '요일에'; return '다음에'; }());
+    var up = Life.apptsUp(s).filter(function (a) { return a.state === 'set' && a.day >= s.day && ['park', 'date', 'visit'].indexOf(a.key) >= 0; })[0];
+    var x = { n: n, meal: m < 600 ? '아침' : m < 960 ? '점심' : '저녁', late: m >= 21 * 60, next: next, owe: !!(p && p.owe), appt: up && up.key, apptToday: !!up && up.day === s.day };
+    var lines = C[w](s, x);
+    if (w === 'grandma' && x.late) { await say(lines); return; }
+    await talk(async function () { await say(lines); }, c);
+    if (p && p.owe) p.owe = null; // 고맙다고 전했다
+    var r = Life.phoneCall(s, w); spentPuff(r.minutes);
   }
   async function pick(options) { return Phone.callPick(options); }
   // 내가 건다
-  async function call() {
+  async function call(c) {
+    if (c && c !== '엄마') return callOther(c);
     var s = S(), bond = Life.momBond(s), d = Life.day(s);
     if (d.final) return parentsDay();
     if (bond < 1) { await say(M().hesitate); return; }
@@ -177,7 +215,7 @@ var Mom = (function () {
       spentPuff(t.minutes);
     });
   }
-  // 5/8 어버이날 아침
+  // 5/8 엄마 생일 아침
   async function parentsDay() {
     var s = S(), bond = Life.momBond(s), talked = s.mom.called, P = M().parentsDay;
     await talk(async function () {
@@ -217,7 +255,7 @@ var Mom = (function () {
       await say(M().parcelNotice);
       Phone.drop({ from: '엄마', time: '오후 2:40', body: M().parcelGot, quiet: true });
     }
-    // 4/28 화요일 밤: 어버이날
+    // 4/28 화요일 밤: 다음 주 금요일이 엄마 생일
     if (s.day === 16 && !s.seen.mom428) {
       s.seen.mom428 = true;
       var t = now();
@@ -230,7 +268,7 @@ var Mom = (function () {
       }
     }
   }
-  // 5/8 아침: 오늘은 어버이날이다 (출근 전에 전화할 수 있다)
+  // 5/8 아침: 오늘은 엄마 생일이다 (출근 전에 전화할 수 있다)
   async function morningBeats() {
     var s = S(); if (!Life.day(s).final || s.seen.parentsMorning) return;
     s.seen.parentsMorning = true;
@@ -294,8 +332,9 @@ var Mom = (function () {
       photos: function () { var s = S(); return s && !pro() ? s.photos : []; },
       photoSent: photoSent,
       canCamera: canCamera, focus: focus, shot: shot, camOpen: camOpen,
-      bank: bank, cash: cash,
-      canCall: canCall, call: call
+      bank: bank, cash: cash, repay: repay,
+      canCall: canCall, call: call, contacts: contacts,
+      state: function () { var s = S(); return s && !pro() ? s : null; } // 달력, 쇼핑
     });
   }
 
