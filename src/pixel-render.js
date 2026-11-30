@@ -11,23 +11,29 @@ var PixelArt = (function () {
     r6People:'assets/v7/r6-people-v2-2px.png',r6Clean:'assets/v7/r6-clean-v2-2px.png',r6Care:'assets/v7/r6-care-v2-2px.png',r6Wet:'assets/v7/r6-wet-v2-2px.png',r6Transit:'assets/v7/r6-transit-v2-2px.png',r6Extras:'assets/r6-extras.png',
     // v7: 새 사람, 주인공 추가 동작, 고양이 새 자세, 소품, 대화 얼굴, 장소 배경 (docs/v7-art)
     v7People:'assets/v7/v7-people-2px.png',v7Hero:'assets/v7/v7-hero-2px.png',v7Seated:'assets/v7/v7-seated.png',v7Portraits:'assets/v7/v7-portraits.png',v7Portraits2:'assets/v7/v7-portraits-2.png',v7Cats:'assets/v7/v7-cats.png',v7Props:'assets/v7/v7-props.png',v7Receipt:'assets/v7/v7-vet-receipt.png',v7DoorOpen:'assets/v7/v7-corridor-door-open.png',v7Chair:'assets/v7/v7-cafe-chair.png',
+    // v7 둘째 묶음 (docs/v7-art 10번): 손짓 안내 손, 소품 둘째 장, 앱 아이콘, 우산을 쥔 사람과 원피스, 우산
+    v7Guide:'assets/v7/v7-guide.png',v7Props2:'assets/v7/v7-props-2.png',v7Icons:'assets/v7/v7-app-icons.png',v7UmbPoses:'assets/v7/v7-umbrella-poses-2px.png',v7Umbrellas:'assets/v7/v7-umbrellas-2px.png',
     bgMap:'assets/v7/v7-bg-map.png',bgCorridor:'assets/v7/v7-bg-corridor.png',bgVetWait:'assets/v7/v7-bg-vet-wait.png',bgVetExam:'assets/v7/v7-bg-vet-exam.png',bgHoesik:'assets/v7/v7-bg-hoesik.png',bgKaraoke:'assets/v7/v7-bg-karaoke.png',bgAtm:'assets/v7/v7-bg-atm.png',bgLobby:'assets/v7/v7-bg-wedding-lobby.png',bgBanquet:'assets/v7/v7-bg-wedding-banquet.png',bgPark:'assets/v7/v7-bg-park.png',bgCinema:'assets/v7/v7-bg-cinema.png',bgCafe:'assets/v7/v7-bg-cafe.png',bgDesk:'assets/v7/v7-bg-desk.png'};
   // r6-extras.png 안의 조각 자리 (tools/build-extras.py 결과)
   var EXTRA={"bedDoorClosed":[0,0,118,253],"livDoorClosed":[120,0,118,253],"bedDoorOpen":[240,0,145,290],"livDoorOpen":[387,0,145,290],"bedEmpty":[534,0,304,160],"bedAwake":[840,0,818,486],"bedAsleep":[0,488,818,486],"umbrella":[820,488,261,254],"charcoal":[1083,488,191,252],"catPortrait":[0,976,677,936],"broom":[679,976,267,347],"mop":[948,976,293,349],"robot":[1243,976,281,237],"autoToy":[0,1914,287,281],"autoToyWorn":[289,1914,438,223]};
   // 사람 칸 그림. unit은 예전 48×64 칸 기준의 배율(화면 4점)이고, 칸 크기는 파일 너비에서 읽는다.
   // 96×128 칸이면 점 하나가 화면 2점이 된다. 발끝(칸 너비의 1/2, 높이의 62/64)을 기준점으로 그린다.
-  var NATIVE={people:['r6People',8],clean:['r6Clean',4],care:['r6Care',4],wet:['r6Wet',4],transit:['r6Transit',2],v7people:['v7People',8],v7hero:['v7Hero',8]};
+  var NATIVE={people:['r6People',8],clean:['r6Clean',4],care:['r6Care',4],wet:['r6Wet',4],transit:['r6Transit',2],v7people:['v7People',8],v7hero:['v7Hero',8],umb:['v7UmbPoses',8]};
   function nativeCell(kind){var n=NATIVE[kind],im=n&&images[n[0]];if(!ready(im))return null;var cw=(im.naturalWidth||im.width)/n[1];return {im:im,cols:n[1],cw:cw,ch:cw*4/3};}
   function native(c,kind,index,x,y,unit,flip){var k=nativeCell(kind);if(!k)return false;var d=unit*48/k.cw,sx=index%k.cols*k.cw,sy=Math.floor(index/k.cols)*k.ch;c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));if(flip)c.scale(-1,1);c.drawImage(k.im,sx,sy,k.cw,k.ch,-k.cw/2*d,-k.ch*62/64*d,k.cw*d,k.ch*d);c.restore();return true;}
   // 칸의 일부만 다시 그린다(물건을 안은 손을 물건 위에 덮을 때). part는 96×128 칸 기준 [x,y,w,h].
   function nativePart(c,kind,index,part,x,y,unit,flip){var k=nativeCell(kind);if(!k)return false;var d=unit*48/k.cw,f=k.cw/96,sx=index%k.cols*k.cw,sy=Math.floor(index/k.cols)*k.ch;c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));if(flip)c.scale(-1,1);c.drawImage(k.im,sx+part[0]*f,sy+part[1]*f,part[2]*f,part[3]*f,(part[0]*f-k.cw/2)*d,(part[1]*f-k.ch*62/64)*d,part[2]*f*d,part[3]*f*d);c.restore();return true;}
   // v7 소품·고양이·얼굴 칸 (assets/v7, 칸 안 그림의 자리)
   var V7PROPS=[[8,45,176,166],[200,45,176,166],[392,45,176,166],[584,50,176,155],[776,54,176,147],[968,66,176,124],[1160,65,176,125],[1352,46,176,163],[33,264,126,240],[225,264,126,240],[392,346,176,76],[584,340,176,88],[776,336,176,96],[968,343,176,81],[1160,354,176,60],[1352,321,176,125],[8,591,176,98],[200,585,176,109],[392,579,176,121],[584,592,176,95]];
+  // 소품 둘째 장 (v7-props-2.png, Q00~Q08): 칸 안 그림의 자리
+  var V7PROPS2=[[33,8,125,240],[200,12,176,231],[450,32,60,192],[597,73,150,110],[776,92,176,72],[972,51,168,154],[1165,67,165,121],[1352,78,176,99],[36,279,120,210]];
   var V7CATS=[[8,102,176,119],[200,112,176,109],[394,83,172,138],[584,129,176,92],[776,102,176,119],[968,104,176,117],[1160,112,176,109]];
   // 소품 i를 바닥 가운데 (x,y)에 너비 w로 (높이는 그림 비율대로). h를 주면 그 상자에 맞춘다.
   function v7prop(c,i,x,y,w,h,flip){var a=V7PROPS[i],im=images.v7Props;if(!a||!ready(im))return false;return cut(c,im,a,x,y,w,h||w*a[3]/a[2],flip);}
   // 상자(x,y,w,h) 안에 비율을 지켜 가운데 아래로 맞춘다
   function v7propIn(c,i,x,y,w,h){var a=V7PROPS[i];if(!a)return false;var k=Math.min(w/a[2],h/a[3]);return v7prop(c,i,x+w/2,y+h,a[2]*k,a[3]*k);}
+  function v7prop2(c,i,x,y,w,h,flip){var a=V7PROPS2[i],im=images.v7Props2;if(!a||!ready(im))return false;return cut(c,im,a,x,y,w,h||w*a[3]/a[2],flip);}
+  function v7prop2In(c,i,x,y,w,h){var a=V7PROPS2[i];if(!a)return false;var k=Math.min(w/a[2],h/a[3]);return v7prop2(c,i,x+w/2,y+h,a[2]*k,a[3]*k);}
   function v7cat(c,i,x,y,w,flip){var a=V7CATS[i],im=images.v7Cats;if(!a||!ready(im))return false;return cut(c,im,a,x,y,w,w*a[3]/a[2],flip);}
   // 장소 배경(1280×720)을 화면 전체에 그린다
   function bg(c,key){var im=images[key];if(!ready(im))return false;c.save();c.imageSmoothingEnabled=false;c.drawImage(im,0,0,640,360);c.restore();return true;}
@@ -73,7 +79,37 @@ var PixelArt = (function () {
     }
     return umbCache[ck]=cv;
   }
+  // v7-umbrellas-2px.png: 96×96 칸 넷(산호색, 노랑, 비닐, 남색), 쥐는 점이 칸의 (48,88). 대 길이는 그림에 들어 있다.
+  // 기울일 때는 칸의 점을 한 점씩 돌려 다시 찍는다 (사람 그림과 같은 2배 촘촘한 격자가 그대로 남는다).
+  var UMB_CELL={coral:0,yellow:1,clear:2,navy:3},UMB_GRIP=[48,88],umbSrc={},umbArtCache={};
+  function umbrellaSrc(kind){
+    var im=images.v7Umbrellas;if(!ready(im)||typeof document==='undefined')return null;
+    var i=UMB_CELL[kind];if(i===undefined)i=0;if(umbSrc[i]!==undefined)return umbSrc[i];
+    var cs=(im.naturalWidth||im.width)/4,cv=document.createElement('canvas');cv.width=cs;cv.height=cs;var g=cv.getContext('2d');
+    g.drawImage(im,i*cs,0,cs,cs,0,0,cs,cs);var d=null;try{d=g.getImageData(0,0,cs,cs).data;}catch(e){d=null;}
+    return umbSrc[i]={cs:cs,cv:cv,d:d,gx:UMB_GRIP[0]*cs/96,gy:UMB_GRIP[1]*cs/96};
+  }
+  function umbrellaArt(c,x,y,angle,u,kind){
+    var src=umbrellaSrc(kind);if(!src)return false;
+    var k=u*48/src.cs,key=Math.round((angle||0)*40),a=key/40;
+    c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));
+    if(!src.d||!key){c.rotate(a);c.drawImage(src.cv,-src.gx*k,-src.gy*k,src.cs*k,src.cs*k);c.restore();return true;}
+    var ck=(kind||'coral')+':'+key,sp=umbArtCache[ck];
+    if(!sp){
+      var R=Math.ceil(Math.sqrt(src.gx*src.gx+src.gy*src.gy))+2,S=R*2,cv=document.createElement('canvas');cv.width=S;cv.height=S;
+      var g=cv.getContext('2d'),out=g.createImageData(S,S),o=out.data,co=Math.cos(a),si=Math.sin(a),cs=src.cs,d=src.d;
+      for(var Y=-R;Y<R;Y++)for(var X=-R;X<R;X++){
+        var sx=Math.floor(co*(X+.5)+si*(Y+.5)+src.gx),sy=Math.floor(-si*(X+.5)+co*(Y+.5)+src.gy);
+        if(sx<0||sy<0||sx>=cs||sy>=cs)continue;var p=(sy*cs+sx)*4;if(!d[p+3])continue;var q=((Y+R)*S+X+R)*4;
+        o[q]=d[p];o[q+1]=d[p+1];o[q+2]=d[p+2];o[q+3]=d[p+3];
+      }
+      g.putImageData(out,0,0);sp=umbArtCache[ck]={cv:cv,R:R};
+    }
+    c.drawImage(sp.cv,-sp.R*k,-sp.R*k,sp.R*2*k,sp.R*2*k);c.restore();return true;
+  }
+  function umbrellaReady(){return ready(images.v7Umbrellas);}
   function umbrella(c,x,y,angle,u,kind,shaft){
+    if(umbrellaArt(c,x,y,angle,u,kind))return;
     var sp=umbrellaSprite(angle||0,kind,shaft);
     if(sp){c.save();c.imageSmoothingEnabled=false;c.drawImage(sp,Math.round(x)-UMB_R*u,Math.round(y)-UMB_R*u,UMB_R*2*u,UMB_R*2*u);c.restore();return;}
     var m=umbrellaMap(kind,shaft);c.save();c.translate(Math.round(x),Math.round(y));c.rotate(angle||0);c.scale(u,u);
@@ -464,6 +500,6 @@ var PixelArt = (function () {
       box(c,331,299,112,8,C.paper,C.greyDark);item(c,'document',390,296);
     }
   }
-  return {palette:C,person:person,cat:cat,item:item,portrait:portrait,train:train,rain:rain,fallback:fallback,setImages:setImages,assetSources:assetSources,native:native,nativePart:nativePart,v7prop:v7prop,v7propIn:v7propIn,v7cat:v7cat,bg:bg,v7img:v7img,V7PROPS:V7PROPS,V7CATS:V7CATS,extra:extra,extraRect:extraRect,umbrella:umbrella,EXTRA:EXTRA,atlas:{people:peopleRects,cats:catRects,props:propRects,actions:actionRects,seated:seatedRects,items:props}};
+  return {palette:C,person:person,cat:cat,item:item,portrait:portrait,train:train,rain:rain,fallback:fallback,setImages:setImages,assetSources:assetSources,native:native,nativePart:nativePart,v7prop:v7prop,v7propIn:v7propIn,v7prop2:v7prop2,v7prop2In:v7prop2In,V7PROPS2:V7PROPS2,umbrellaReady:umbrellaReady,v7cat:v7cat,bg:bg,v7img:v7img,V7PROPS:V7PROPS,V7CATS:V7CATS,extra:extra,extraRect:extraRect,umbrella:umbrella,EXTRA:EXTRA,atlas:{people:peopleRects,cats:catRects,props:propRects,actions:actionRects,seated:seatedRects,items:props}};
 }());
 if(typeof module!=='undefined'&&module.exports)module.exports=PixelArt;

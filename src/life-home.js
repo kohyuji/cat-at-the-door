@@ -123,7 +123,8 @@ var Home = (function () {
       H.catNext = G.t + 4 + Math.random() * 5;
       var r = Math.random(), x;
       if (H.room === 'living' && r < .3) { Engine.catTo(420 + Math.random() * 90, { y: 228 }); return; }
-      if (H.room === 'living' && r < .42 && (s.owned.tower || s.owned.deluxeTower)) { Engine.catTo(s.owned.deluxeTower ? DTOWER.x : P.tower.x, { y: s.owned.deluxeTower ? 230 : 262 }); return; }
+      // 캣타워에 오른다: 디럭스는 맨 위 발판, 작은 캣타워는 상자 집 지붕 위 (v7-props-2 Q02, Q00)
+      if (H.room === 'living' && r < .42 && (s.owned.tower || s.owned.deluxeTower)) { Engine.catTo(s.owned.deluxeTower ? DTOWER.x : P.tower.x, { y: s.owned.deluxeTower ? 210 : 242 }); return; }
       x = G.hero.x + (Math.random() < .5 ? -1 : 1) * (50 + Math.random() * 40);
       Engine.catTo(Math.max(H.room === 'bedroom' ? 240 : 40, Math.min(600, x)), { y: 336 });
       return;
@@ -214,10 +215,10 @@ var Home = (function () {
       if (s.pantry.coffee > 0 && !s.coffee) View.cup(c, P.coffee.x, P.coffee.y, 1.15);
       if (s.pantry.lunch > 0) View.lunchbox(c, P.lunch.x, P.lunch.y, .9);
       if (s.owned.feeder) View.feeder(c, P.feeder.x, P.feeder.y, .9);
-      // 쇼핑 앱 물건은 그림이 오기 전까지 회색 칸 (ChatGPT 목록: 디럭스 캣타워, 물걸레 로봇청소기, 자동 화장실, 화식 파우치)
-      if (s.owned.deluxeTower) ph(c, DTOWER.x - 18, P.tower.y - 124, 36, 124, '타워'); // 대걸레와 빗자루 자리(372~)를 가리지 않게 조금 왼쪽
+      // 쇼핑 앱 물건 (v7-props-2.png: Q02 디럭스 캣타워, Q04 물걸레 로봇청소기, Q03 자동 화장실, Q05 화식 파우치). 그림을 못 읽으면 회색 칸
+      if (s.owned.deluxeTower) { if (!PixelArt.v7prop2(c, 2, DTOWER.x, P.tower.y, 40, 128)) ph(c, DTOWER.x - 18, P.tower.y - 124, 36, 124, '타워'); } // 대걸레와 빗자루 자리(372~)를 가리지 않게 조금 왼쪽
       else if (s.owned.tower) View.catTower(c, P.tower.x, P.tower.y, .95);
-      if (s.owned.robotPro) ph(c, P.robot.x - 22, P.robot.y - 16, 44, 16, '물걸레');
+      if (s.owned.robotPro) { if (!PixelArt.v7prop2(c, 4, P.robot.x, P.robot.y, 44, 18)) ph(c, P.robot.x - 22, P.robot.y - 16, 44, 16, '물걸레'); }
       else if (s.owned.robot) View.robot(c, P.robot.x, P.robot.y, 40);
       if (s.owned.autoToy) View.autoToy(c, P.autoToy.x, P.autoToy.y, 38, !Life.autoToyOn(s));
       // 빗자루와 대걸레는 바닥에 털이 쌓이기 시작하는 날(4/14)부터 꺼내 둔다
@@ -225,14 +226,19 @@ var Home = (function () {
       if (cleanTools() && !(H.clean && H.clean.kind === 'sweep')) View.broom(c, P.broom.x, P.broom.y, 1);
       // 현관 앞 출근 가방은 그리지 않는다: 누르는 곳처럼 보여서 출근하는 자리로 헷갈린다 (가방은 아침 방에서 챙길 때만 나온다)
       var ll = s.litter;
-      if (s.owned.autoLitter) { ph(c, P.litter.x - 30, P.litter.y - 44, 60, 44, '자동'); View.r(c, P.litter.x - 24, P.litter.y - 8, 48 * Math.max(0, Math.min(4, ll.sand)) / 4, 4, ll.sand <= 1 ? '#c0392b' : '#e7d7b4'); }
+      // 자동 화장실: 돔 아래 밝은 띠(그림의 점 x5~24, y16~18 = 화면 40×6)에 남은 모래를 막대로 그린다
+      if (s.owned.autoLitter) {
+        var sandW = 40 * Math.max(0, Math.min(4, ll.sand)) / 4, sandC = ll.sand <= 1 ? '#c0392b' : '#d9b87a';
+        if (PixelArt.v7prop2(c, 3, P.litter.x, P.litter.y, 60, 44)) View.r(c, P.litter.x - 20, P.litter.y - 11, sandW, 4, sandC);
+        else { ph(c, P.litter.x - 30, P.litter.y - 44, 60, 44, '자동'); View.r(c, P.litter.x - 24, P.litter.y - 8, 48 * Math.max(0, Math.min(4, ll.sand)) / 4, 4, sandC); }
+      }
       else View.litterBox(c, P.litter.x, P.litter.y, ll.poop, ll.sand, t);
       if (ll.poop > 0 && !(held === 'scoop' && H.held.full)) for (var i = 0; i < Math.min(3, ll.poop); i++) View.icon(c, 'poop', P.litter.x - 12 + i * 12, P.litter.y - 18, 1);
       if (ll.poop > 0) stinkLines(c, P.litter.x, P.litter.y - 30, ll.poop >= 3 ? 3 : ll.poop >= 2 ? 2 : 1, t);
       if (held !== 'scoop' && !s.owned.autoLitter) View.item(c, 'scoop', P.scoop.x, P.scoop.y, 1.1);
       if (s.pantry.sand > 0 && held !== 'sand') View.sandBag(c, P.sand.x, P.sand.y, 1);
       if (held !== 'toy' && !(H.toy && H.toy.caught)) { if (s.toy > 0) View.toy(c, P.toy.x, P.toy.y, t); else { View.r(c, P.toy.x - 7, P.toy.y - 4, 12, 4, '#9a8f86'); } }
-      if (wetKind(s) && held !== 'wet' && held !== 'premium') { var wa = wetAt(); if (wetKind(s) === 'premium') ph(c, wa.x - 12, wa.y - 22, 24, 22, '화식'); else View.item(c, 'wetFood', wa.x, wa.y, 1.05); }
+      if (wetKind(s) && held !== 'wet' && held !== 'premium') { var wa = wetAt(); if (wetKind(s) === 'premium') { if (!PixelArt.v7prop2(c, 5, wa.x, wa.y, 24, 22)) ph(c, wa.x - 12, wa.y - 22, 24, 22, '화식'); } else View.item(c, 'wetFood', wa.x, wa.y, 1.05); }
     }
     if (held !== 'food') View.foodBag(c, P.food.x, P.food.y, s.food.dry, 8);
     View.bowl(c, P.bowl.x, P.bowl.y, s.bowl, s.bowlKind, t);
@@ -305,7 +311,7 @@ var Home = (function () {
     var tilt = h.tilt || 0;
     if (h.id === 'food') View.foodBag(c, h.x, h.y, undefined, 8, tilt);
     else if (h.id === 'wet') { c.save(); c.translate(h.x, h.y); c.rotate(tilt); View.item(c, 'wetFood', 0, 0, 1.05); c.restore(); }
-    else if (h.id === 'premium') { c.save(); c.translate(h.x, h.y); c.rotate(tilt); ph(c, -12, -22, 24, 22, '화식'); c.restore(); }
+    else if (h.id === 'premium') { c.save(); c.translate(h.x, h.y); c.rotate(tilt); if (!PixelArt.v7prop2(c, 5, 0, 0, 24, 22)) ph(c, -12, -22, 24, 22, '화식'); c.restore(); }
     else if (h.id === 'bottle') { c.save(); c.translate(h.x, h.y); c.rotate(tilt); View.item(c, 'waterBottle', 0, 0, 1.1); c.restore(); }
     else if (h.id === 'scoop') { View.item(c, 'scoop', h.x, h.y, 1.2); if (h.full) View.icon(c, 'poop', h.x, h.y - 10, 1); }
     else if (h.id === 'sand') { c.save(); c.translate(h.x, h.y); c.rotate(tilt); View.sandBag(c, 0, 0, 1); c.restore(); }

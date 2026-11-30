@@ -11,14 +11,14 @@ var Phone = (function () {
 
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
   var APPS = [
-    { id: 'msg', name: '메시지', bg: '#34c759', svg: '<path d="M12 4C6.5 4 2.5 7.4 2.5 11.6c0 2.4 1.3 4.5 3.4 5.9-.2 1.4-.9 2.6-1.9 3.5 2 0 3.8-.8 5-1.9.9.2 1.9.3 3 .3 5.5 0 9.5-3.4 9.5-7.6S17.5 4 12 4z" fill="#fff"/>' },
-    { id: 'call', name: '전화', bg: '#34c759', svg: '<path d="M7 3.5l3 3.6-1.8 2.2c1 2.2 2.6 3.9 4.6 4.8l2.2-1.8 3.5 3-1.6 3.2C10.6 18.2 5.8 13.4 3.5 6.8z" fill="#fff"/>' },
-    { id: 'camera', name: '카메라', bg: 'linear-gradient(#d9dadc,#9a9ca0)', svg: '<rect x="3" y="7" width="18" height="12" rx="2" fill="#2c2c2e"/><rect x="8" y="5" width="8" height="3" rx="1" fill="#2c2c2e"/><circle cx="12" cy="13" r="4" fill="#5a5a5e" stroke="#c7c7cc" stroke-width="1.5"/>' },
-    { id: 'photo', name: '사진', bg: '#fff', svg: '<g transform="translate(12 12)"><ellipse rx="3" ry="6" cy="-4" fill="#f9c440"/><ellipse rx="3" ry="6" cy="-4" fill="#f57b39" transform="rotate(60)"/><ellipse rx="3" ry="6" cy="-4" fill="#e9428a" transform="rotate(120)"/><ellipse rx="3" ry="6" cy="-4" fill="#9a5ce6" transform="rotate(180)"/><ellipse rx="3" ry="6" cy="-4" fill="#3d9bf0" transform="rotate(240)"/><ellipse rx="3" ry="6" cy="-4" fill="#4cc764" transform="rotate(300)"/></g>' },
-    // 달력과 쇼핑의 아이콘 그림은 ChatGPT가 만든다 (assets/v7/v7-app-icons.png). 오기 전까지는 글자만 쓴다.
+    { id: 'msg', icon: 0, name: '메시지', bg: '#34c759', svg: '<path d="M12 4C6.5 4 2.5 7.4 2.5 11.6c0 2.4 1.3 4.5 3.4 5.9-.2 1.4-.9 2.6-1.9 3.5 2 0 3.8-.8 5-1.9.9.2 1.9.3 3 .3 5.5 0 9.5-3.4 9.5-7.6S17.5 4 12 4z" fill="#fff"/>' },
+    { id: 'call', icon: 1, name: '전화', bg: '#34c759', svg: '<path d="M7 3.5l3 3.6-1.8 2.2c1 2.2 2.6 3.9 4.6 4.8l2.2-1.8 3.5 3-1.6 3.2C10.6 18.2 5.8 13.4 3.5 6.8z" fill="#fff"/>' },
+    { id: 'camera', icon: 2, name: '카메라', bg: 'linear-gradient(#d9dadc,#9a9ca0)', svg: '<rect x="3" y="7" width="18" height="12" rx="2" fill="#2c2c2e"/><rect x="8" y="5" width="8" height="3" rx="1" fill="#2c2c2e"/><circle cx="12" cy="13" r="4" fill="#5a5a5e" stroke="#c7c7cc" stroke-width="1.5"/>' },
+    { id: 'photo', icon: 3, name: '사진', bg: '#fff', svg: '<g transform="translate(12 12)"><ellipse rx="3" ry="6" cy="-4" fill="#f9c440"/><ellipse rx="3" ry="6" cy="-4" fill="#f57b39" transform="rotate(60)"/><ellipse rx="3" ry="6" cy="-4" fill="#e9428a" transform="rotate(120)"/><ellipse rx="3" ry="6" cy="-4" fill="#9a5ce6" transform="rotate(180)"/><ellipse rx="3" ry="6" cy="-4" fill="#3d9bf0" transform="rotate(240)"/><ellipse rx="3" ry="6" cy="-4" fill="#4cc764" transform="rotate(300)"/></g>' },
+    // 아이콘 그림은 v7-app-icons.png (120×120 여섯 칸, icon이 칸 번호). 달력은 그림 없이 오늘 요일과 날짜를 쓴다.
     { id: 'cal', name: '달력', bg: '#fff', text: true },
-    { id: 'shop', name: '쇼핑', bg: 'linear-gradient(#ff8a4c,#f25c2a)', text: '쇼핑' },
-    { id: 'bank', name: '은행', bg: 'linear-gradient(#2f6fd6,#1d4fa8)', svg: '<path d="M4 9.5L12 5l8 4.5z" fill="#fff"/><rect x="5.5" y="10.5" width="2.2" height="6" fill="#fff"/><rect x="10.9" y="10.5" width="2.2" height="6" fill="#fff"/><rect x="16.3" y="10.5" width="2.2" height="6" fill="#fff"/><rect x="4" y="17.5" width="16" height="2" fill="#fff"/>' }
+    { id: 'shop', icon: 4, name: '쇼핑', bg: 'linear-gradient(#ff8a4c,#f25c2a)', text: '쇼핑' },
+    { id: 'bank', icon: 5, name: '은행', bg: 'linear-gradient(#2f6fd6,#1d4fa8)', svg: '<path d="M4 9.5L12 5l8 4.5z" fill="#fff"/><rect x="5.5" y="10.5" width="2.2" height="6" fill="#fff"/><rect x="10.9" y="10.5" width="2.2" height="6" fill="#fff"/><rect x="16.3" y="10.5" width="2.2" height="6" fill="#fff"/><rect x="4" y="17.5" width="16" height="2" fill="#fff"/>' }
   ];
   var VIEWS = ['iosHome', 'iosList', 'iosThread', 'iosAsk', 'iosCalls', 'iosCam', 'iosPhotos', 'iosBank', 'iosCall', 'iosCal', 'iosShop'];
 
@@ -123,8 +123,10 @@ var Phone = (function () {
     P.view = 'home';
     var counts = { msg: unreadAll(), call: missed() };
     counts.shop = H.state && H.state() ? Life.STORE && Object.keys(Life.STORE).filter(function (k) { return isNew(H.state(), k) && !Life.storeBlock(H.state(), k); }).length : 0;
+    var icons = typeof PixelArt !== 'undefined' && PixelArt.v7img('v7Icons');
     $('iosHome').innerHTML = APPS.map(function (a) {
       var off = a.id === 'camera' && !H.canCamera();
+      if (icons && a.icon !== undefined) return '<button class="ios-app-icon' + (off ? ' off' : '') + '" data-app="' + a.id + '"><span class="glyph art" style="background-image:url(\'' + icons.src + '\');background-position:' + (-52 * a.icon) + 'px 0"></span>' + esc(a.name) + (counts[a.id] ? '<b>' + counts[a.id] + '</b>' : '') + '</button>';
       var glyph = a.svg ? '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">' + a.svg + '</svg>'
         : a.text === true ? '<span class="cal-glyph"><small>' + esc(WD[todayDate().getDay()]) + '요일</small>' + todayDate().getDate() + '</span>' : '<span class="txt-glyph">' + esc(a.text) + '</span>';
       return '<button class="ios-app-icon' + (off ? ' off' : '') + '" data-app="' + a.id + '"><span class="glyph" style="background:' + a.bg + '">' + glyph + '</span>' + esc(a.name) + (counts[a.id] ? '<b>' + counts[a.id] + '</b>' : '') + '</button>';
@@ -659,9 +661,19 @@ var Phone = (function () {
   }
 
   // ---------- 쇼핑: 동네 슈퍼에 없는 물건. 신상이 주마다 들어온다 ----------
-  // 물건 그림은 ChatGPT가 만든다. 오기 전까지는 회색 칸에 이름만 쓴다.
+  // 물건 사진은 v7-props-2.png에서 잘라 쓴다 (shopPic). 그림을 못 읽으면 회색 칸에 이름만 쓴다.
   var SHOP_SEL = null, SHOP_WAIT = null;
   function isNew(s, k) { var it = Life.STORE[k]; return !!it && s.day >= it.from && s.day <= it.from + 2; }
+  // 상품 사진: v7-props-2.png의 칸을 잘라 쓴다 (화식 파우치 Q05, 자동 화장실 Q03, 디럭스 캣타워 Q02, 물걸레 로봇청소기 Q04, 봄 원피스 Q08).
+  // 안쪽 칸을 그림 크기에 꼭 맞춰 옆 칸 그림이 비치지 않게 한다. 그림을 못 읽으면 이름 글자만 쓴다.
+  var SHOP_PIC = { premium: 5, autoLitter: 3, deluxeTower: 2, robotPro: 4, dress: 8 };
+  function shopPic(k, big) {
+    var D = Story.STORE[k], im = typeof PixelArt !== 'undefined' && PixelArt.v7img('v7Props2'), a = im && PixelArt.V7PROPS2[SHOP_PIC[k]];
+    if (!a) return '<span class="shop-pic' + (big ? ' big' : '') + '">' + esc(D.pic) + '</span>';
+    var B = big ? 96 : 52, pad = big ? 8 : 5, q = Math.min((B - pad * 2) / a[2], (B - pad * 2) / a[3]), w = Math.round(a[2] * q), h = Math.round(a[3] * q);
+    var sw = (im.naturalWidth || im.width) * q, sh = (im.naturalHeight || im.height) * q;
+    return '<span class="shop-pic art' + (big ? ' big' : '') + '"><i style="width:' + w + 'px;height:' + h + 'px;background-image:url(\'' + im.src + '\');background-size:' + sw.toFixed(2) + 'px ' + sh.toFixed(2) + 'px;background-position:' + (-a[0] * q).toFixed(2) + 'px ' + (-a[1] * q).toFixed(2) + 'px"></i></span>';
+  }
   function shopApp() {
     P.view = 'shop';
     var s = H.state && H.state(); if (!s) { nudge('shop'); return; }
@@ -670,14 +682,14 @@ var Phone = (function () {
     var rows = items.map(function (k) {
       var it = Life.STORE[k], why = Life.storeBlock(s, k), D = Story.STORE[k];
       var state = Life.ordered(s, k) ? '내일 도착' : why === 'owned' ? '샀어요' : '';
-      return '<button class="shop-row' + (why ? ' done' : '') + '" data-shop="' + k + '"><span class="shop-pic">' + esc(D.pic) + '</span><span class="n"><b>' + esc(D.name) + '</b>' + (isNew(s, k) ? '<em>신상</em>' : '') + '<small>' + esc(D.line) + '</small></span><span class="p">' + won(it.price) + (state ? '<small>' + state + '</small>' : '') + '</span></button>';
+      return '<button class="shop-row' + (why ? ' done' : '') + '" data-shop="' + k + '">' + shopPic(k) + '<span class="n"><b>' + esc(D.name) + '</b>' + (isNew(s, k) ? '<em>신상</em>' : '') + '<small>' + esc(D.line) + '</small></span><span class="p">' + won(it.price) + (state ? '<small>' + state + '</small>' : '') + '</span></button>';
     }).join('') || '<p class="cal-none">지금은 볼 만한 물건이 없어요.</p>';
     var html = '<div class="ios-nav"><button data-nav="home">‹</button><span></span><span></span></div><div class="ios-title">쇼핑</div>' +
       '<div class="shop-money' + (m.spendable < 0 ? ' short' : '') + '">5/8 전까지 쓸 수 있는 돈 <b>' + (m.spendable < 0 ? '−' : '') + won(Math.abs(m.spendable)) + '</b></div><div class="ios-scroll">' + rows + '</div>';
     var k = SHOP_SEL;
     if (k && Life.STORE[k]) {
       var it = Life.STORE[k], D = Story.STORE[k], why = Life.storeBlock(s, k), card = s.wallet < it.price;
-      html += '<div class="bank-sheet shop-sheet"><span class="shop-pic big">' + esc(D.pic) + '</span><p><b>' + esc(D.name) + '</b></p><p class="big">' + won(it.price) + '</p>' +
+      html += '<div class="bank-sheet shop-sheet">' + shopPic(k, true) + '<p><b>' + esc(D.name) + '</b></p><p class="big">' + won(it.price) + '</p>' +
         D.desc.map(function (l) { return '<p class="fine">' + esc(l) + '</p>'; }).join('') +
         (why ? '<p class="fine">' + (why === 'owned' ? (Life.ordered(s, k) ? '주문했어요. 내일 문 앞에 와요.' : '이미 있어요.') : '지금은 살 수 없어요.') + '</p>'
           : (card ? '<p class="fine warn">통장 잔액이 모자라 신용카드로 결제돼요. 카드값 ' + won(it.price) + '은 5/8에 나가요.</p><p class="fine warn">더 안 쓰면 5/8 저녁에 남는 돈 ' + signed(m.after) + ' → ' + signed(m.after - it.price) + '</p>'

@@ -28,11 +28,11 @@ var Story = (function () {
   var PRODUCT = { dental: '치아보험', car: '운전자보험', travel: '여행자보험', home: '화재보험', pet: '펫보험', group: '단체상해보험' };
   var SHORT = { dental: '치아', car: '운전자', travel: '여행자', home: '화재', pet: '펫', group: '단체', price: '요금표', contract: '계약서' };
   var ITEM = { dry: '건사료', wet: '습식 사료', sand: '모래', toy: '쥐돌이', tower: '캣타워', feeder: '자동 급식기', roller: '돌돌이', coffee: '커피', lunch: '도시락', lunchOut: '지안과 점심', vet: '동물병원', hoesik2: '회식 2차', gift: '축의금', parkDrink: '편의점 음료', dateCoffee: '커피와 케이크', dateDinner: '저녁 (각자)', umbrella: '비닐우산', charcoal: '번개탄', robot: '로봇청소기', autoToy: '자동 장난감', fruit: '딸기 한 팩', repay_borrow: '빌린 돈 미리 갚기', repay_loan: '현금서비스 미리 갚기', repay_card: '카드값 미리 내기', premium: '화식 파우치', autoLitter: '자동 화장실', deluxeTower: '디럭스 캣타워', robotPro: '물걸레 로봇청소기', dress: '봄 원피스' };
-  // 휴대폰 쇼핑 앱. pic은 그림이 오기 전까지 회색 칸에 쓰는 글자, line은 목록 한 줄, desc는 눌렀을 때 뜨는 설명
+  // 휴대폰 쇼핑 앱. pic은 사진 그림을 못 읽을 때 회색 칸에 쓰는 글자, line은 목록 한 줄, desc는 눌렀을 때 뜨는 설명
   var STORE = {
     premium: { name: '화식 파우치 6개', pic: '파우치', line: '수분 많은 화식. 습식보다 더 좋아한다.', desc: ['여섯 끼. 먹을 때마다 마음 +2.', '습식 캔과 같은 자리에 놓인다.'] },
     autoLitter: { name: '자동 화장실', pic: '화장실', line: '볼일을 보면 알아서 치운다.', desc: ['똥을 혼자 치워서 삽질을 안 해도 된다.', '모래는 지금처럼 갈아 줘야 한다.'] },
-    deluxeTower: { name: '디럭스 캣타워', pic: '캣타워', line: '천장까지 닿는 캣타워.', desc: ['혼자 있는 낮에는 지금 캣타워처럼 창밖을 본다.', '쥐돌이로 같이 놀아 주면 마음이 하나 더 오른다.'] },
+    deluxeTower: { name: '디럭스 캣타워', pic: '캣타워', line: '내 키만 한 높은 캣타워.', desc: ['혼자 있는 낮에는 지금 캣타워처럼 창밖을 본다.', '쥐돌이로 같이 놀아 주면 마음이 하나 더 오른다.'] },
     robotPro: { name: '물걸레 로봇청소기', pic: '로봇', line: '밤마다 털도 먼지 발자국도 닦는다.', desc: ['아침이면 바닥 청소가 다 되어 있다.', '정장에 붙은 털은 돌돌이로 떼야 한다.'] },
     dress: { name: '봄 원피스', pic: '원피스', line: '영화 보러 갈 때 입으면 좋겠다.', desc: ['토요일 영화 약속에 입고 갈 옷.', '옷장에는 출근 정장 아니면 후드티뿐이다.'] }
   };
@@ -1250,7 +1250,7 @@ var Story = (function () {
     bell: '초인종이 울렸다. 문 앞에 택배 상자가 놓여 있다.',
     premium: function () { return [L('me', '화식 파우치 왔다. 습식 캔 자리에 넣어 둬야지.')]; },
     autoLitter: function (s) { return [L('narr', '자동 화장실을 꺼내 원래 화장실 자리에 놓고 모래를 옮겨 부었다.')].concat(s.hidden ? [] : [L('narr', j(s.cat, 'subject') + ' 한참 냄새를 맡더니 쏙 들어가 본다.')]); },
-    deluxeTower: function (s) { return [L('narr', '디럭스 캣타워를 조립했다. 천장에 거의 닿는다.')].concat(s.hidden ? [] : [L('narr', j(s.cat, 'subject') + ' 맨 위 칸까지 단숨에 올라갔다.')]); },
+    deluxeTower: function (s) { return [L('narr', '디럭스 캣타워를 조립했다. 내 키만 하다.')].concat(s.hidden ? [] : [L('narr', j(s.cat, 'subject') + ' 맨 위 칸까지 단숨에 올라갔다.')]); },
     robotPro: function () { return [L('narr', '물걸레 로봇청소기를 충전기에 꽂았다. 오늘 밤부터 돈다.')]; },
     dress: function () { return [L('me', '원피스 왔다. 토요일에 이거 입고 가야지.')]; }
   };

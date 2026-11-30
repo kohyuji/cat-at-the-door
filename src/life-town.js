@@ -119,7 +119,7 @@ var Town = (function () {
     });
     var p = MP.drag || MP.tok;
     View.shadow(c, p.x, p.y + 2, 10);
-    View.person(c, G, p.x, p.y, s.wearing === 'suit' ? 'suit' : 'hoodie', 1, t, MP.drag || MP.moving ? 'walk' : 'stand', 1);
+    View.person(c, G, p.x, p.y, View.look(s), 1, t, MP.drag || MP.moving ? 'walk' : 'stand', 1);
   }
   function drawMap(c) {
     var s = S(), t = G.t;
@@ -146,7 +146,7 @@ var Town = (function () {
     // 내 인형
     var p = MP.drag || MP.tok;
     View.shadow(c, p.x, p.y + 2, 10);
-    View.person(c, G, p.x, p.y, s.wearing === 'suit' ? 'suit' : 'hoodie', 1, t, MP.drag || MP.moving ? 'walk' : 'stand', 1);
+    View.person(c, G, p.x, p.y, View.look(s), 1, t, MP.drag || MP.moving ? 'walk' : 'stand', 1);
     if (MP.view === 'evening') View.nightTint(c, .22);
   }
   function destAt(p) {
@@ -211,11 +211,14 @@ var Town = (function () {
   var DOOR = { mine: { x: 136, y: 108, w: 102, h: 200 }, next: { x: 390, y: 108, w: 102, h: 200 } };
   var DOOR_OPEN = { mine: [144, 118, 84, 190], next: [400, 118, 84, 190] };
   // 안고 가는 물건: 택배 상자(v7-props 3번), 비운 반찬통(6번)
-  var CARRY_PROP = { '택배': 3, '반찬통': 6 };
+  // 안고 가는 물건: v7-props.png 칸(택배, 빈 반찬통), v7-props-2.png 칸(딸기를 담은 반찬통 Q07)
+  var CARRY_PROP = { '택배': 3, '반찬통': 6 }, CARRY_PROP2 = { '딸기 반찬통': 7 };
+  function carryArt(k) { return !!k && (CARRY_PROP[k] !== undefined ? !!PixelArt.v7img('v7Props') : CARRY_PROP2[k] !== undefined && !!PixelArt.v7img('v7Props2')); }
+  function carryDraw(c, k, x, y, w, h) { return CARRY_PROP2[k] !== undefined ? PixelArt.v7prop2In(c, CARRY_PROP2[k], x, y, w, h) : PixelArt.v7propIn(c, CARRY_PROP[k], x, y, w, h); }
   var CR = { spots: [] };
   function doorOpen(c, r) { var im = PixelArt.v7img('v7DoorOpen'); if (!im) return false; c.save(); c.imageSmoothingEnabled = false; c.drawImage(im, 2, 2, 144, 408, r[0], r[1], r[2], r[3]); c.restore(); return true; }
   function drawCorridor(c) {
-    var s = S(), t = G.t, h = G.hero, look = s.wearing === 'suit' ? 'suit' : 'hoodie';
+    var s = S(), t = G.t, h = G.hero, look = View.look(s);
     var art = PixelArt.bg(c, 'bgCorridor');
     if (art) {
       if (CR.mineOpen) doorOpen(c, DOOR_OPEN.mine);
@@ -235,18 +238,18 @@ var Town = (function () {
       else ph(c, CR.gm.x - 22, 214, 44, 108, '할머니', '#bfb6c9');
     }
     if (h.visible) {
-      var carry = CR.carry && CARRY_PROP[CR.carry] !== undefined && PixelArt.v7img('v7Hero') && PixelArt.v7img('v7Props');
+      var carry = carryArt(CR.carry) && PixelArt.v7img('v7Hero');
       var pose = CR.bow ? 'bow' : carry ? (h.walking ? 'carryWalk' : 'carryStand') : h.walking ? 'walk' : 'stand';
       View.shadow(c, h.x, 343, 20);
       View.person(c, G, h.x, 342 + (CR.bow && !PixelArt.v7img('v7Hero') ? 5 : 0), look, h.dir, t, pose, 2.35);
       if (carry) {
         // 주인공, 안은 물건(32×24), 그 위에 손 순서로 겹친다
         var hand = View.carryHand(c, G, h.x, 342, look, h.dir, t, pose, 2.35);
-        PixelArt.v7propIn(c, CARRY_PROP[CR.carry], hand.x - 16, hand.y - 24, 32, 24);
+        carryDraw(c, CR.carry, hand.x - 16, hand.y - 24, 32, 24);
         hand.draw();
       }
     }
-    if (CR.carry && !(h.visible && CARRY_PROP[CR.carry] !== undefined && PixelArt.v7img('v7Hero') && PixelArt.v7img('v7Props'))) ph(c, h.x + 6 * h.dir - 16, 250, 32, 24, CR.carry, '#d9c39a');
+    if (CR.carry && !(h.visible && carryArt(CR.carry) && PixelArt.v7img('v7Hero'))) ph(c, h.x + 6 * h.dir - 16, 250, 32, 24, CR.carry, '#d9c39a');
     // 현관 비밀번호를 적은 노란 쪽지 (v7-props 7번)
     if (CR.key) { var k = CR.key; if (!PixelArt.v7propIn(c, 7, k.x - 14, k.y - 10, 28, 20)) ph(c, k.x - 14, k.y - 10, 28, 20, '쪽지', '#f3e48a'); }
     if (Home.H.mode === 'evening' || Home.H.mode === 'night') View.nightTint(c, .12);
@@ -348,7 +351,7 @@ var Town = (function () {
     s.dish = null;
     if (s.pantry.fruit > 0) await say(PP().dish.fill);
     await Engine.fade(1, .3);
-    enterCorridor({ heroX: DOOR.mine.x + DOOR.mine.w / 2 + 30, carry: '반찬통' });
+    enterCorridor({ heroX: DOOR.mine.x + DOOR.mine.w / 2 + 30, carry: s.pantry.fruit > 0 ? '딸기 반찬통' : '반찬통' });
     await Engine.fade(0, .3);
     await callNext();
     var owed = !!Life.person(s, 'grandma').owe, fruit = s.pantry.fruit > 0, r = Life.reach(s, 'dish');
@@ -603,7 +606,7 @@ var Town = (function () {
     });
     if (h.visible) {
       View.shadow(c, h.x, h.y + 1, 20);
-      View.person(c, G, h.x, h.y, s.wearing === 'suit' ? 'suit' : 'hoodie', h.dir, t, h.walking ? 'walk' : (h.pose || 'stand'), h.scale || 2.35);
+      View.person(c, G, h.x, h.y, View.look(s), h.dir, t, h.walking ? 'walk' : (h.pose || 'stand'), h.scale || 2.35);
     }
     // 앞에 오는 가구(축의대, 피로연 식탁): 배경 그림의 그 부분만 사람 위에 다시 덮고, 그 위에 놓인 소품을 그린다
     if (art && o.fg) fgCut(c, o.img, o.fg);

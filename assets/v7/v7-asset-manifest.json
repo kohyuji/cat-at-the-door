@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-11-25",
+ "updated": "2026-11-30",
  "note": "v7 그림. ChatGPT가 docs/v7-art 목록대로 만든 파일을 그대로 싣는다. r6 다섯 장은 같은 그림을 두 배 촘촘하게 다시 뽑은 판으로 바꿔 싣는다.",
  "load": {
   "r6People": "assets/v7/r6-people-v2-2px.png",
@@ -30,7 +30,12 @@
   "bgPark": "assets/v7/v7-bg-park.png",
   "bgCinema": "assets/v7/v7-bg-cinema.png",
   "bgCafe": "assets/v7/v7-bg-cafe.png",
-  "bgDesk": "assets/v7/v7-bg-desk.png"
+  "bgDesk": "assets/v7/v7-bg-desk.png",
+  "v7Guide": "assets/v7/v7-guide.png",
+  "v7Props2": "assets/v7/v7-props-2.png",
+  "v7Icons": "assets/v7/v7-app-icons.png",
+  "v7UmbPoses": "assets/v7/v7-umbrella-poses-2px.png",
+  "v7Umbrellas": "assets/v7/v7-umbrellas-2px.png"
  },
  "images": {
   "r6People": {
@@ -200,6 +205,36 @@
    "bytes": 80967,
    "sha256": "849c4ef0db9d58a43b79b039f6a6d26844209c8b73c03768a5dff8e52a45aec3",
    "contents": "장소 배경 1280×720 (v7-bg-desk.png)"
+  },
+  "v7Guide": {
+   "file": "assets/v7/v7-guide.png",
+   "bytes": 7408,
+   "sha256": "57dac0b62c223db0bd911e3e5e4430a0708a03af2dd09fc90a3248cf9c807669",
+   "contents": "손짓 안내 손: 192×192 네 칸 (가리키기, 누르기, 쓰다듬기, 누른 자리 물결). 화면에는 칸 하나를 48점으로"
+  },
+  "v7Props2": {
+   "file": "assets/v7/v7-props-2.png",
+   "bytes": 22609,
+   "sha256": "bcac546c6554c0e0b74db3df06b6f3507efc9d92360d0d94c4738473e8126266",
+   "contents": "소품 둘째 장 Q00~Q08: 작은 캣타워, 자동 급식기, 디럭스 캣타워, 자동 화장실, 물걸레 로봇청소기, 화식 파우치, 딸기 팩, 딸기 담은 반찬통, 봄 원피스"
+  },
+  "v7Icons": {
+   "file": "assets/v7/v7-app-icons.png",
+   "bytes": 82555,
+   "sha256": "0fcff5a9121e8ffb8334639f5db13ef63580c5bc82a349e2a37a43546f5a1c8e",
+   "contents": "휴대폰 앱 아이콘 120×120 여섯 칸: 메시지, 전화, 카메라, 사진, 쇼핑, 은행"
+  },
+  "v7UmbPoses": {
+   "file": "assets/v7/v7-umbrella-poses-2px.png",
+   "bytes": 102103,
+   "sha256": "bab6be27a8eb671fc29d3695cbd0d080755037a567e8eb539a716f69bb0b43fc",
+   "contents": "96×128 칸 네 줄: 우산을 쥔 성훈 씨, 옆집 할머니, 슈퍼 사장님 (주먹 가운데 66,80), 봄 원피스 주인공"
+  },
+  "v7Umbrellas": {
+   "file": "assets/v7/v7-umbrellas-2px.png",
+   "bytes": 12100,
+   "sha256": "679f2ae57fe882ef6839046d38835fcdf17a351e0f489995fb75d01966a0fc2f",
+   "contents": "펼친 우산 96×96 네 칸: 산호색, 노랑, 비닐, 남색. 쥐는 점 (48,88)"
   }
  }
 }

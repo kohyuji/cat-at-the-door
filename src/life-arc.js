@@ -305,9 +305,16 @@ var Arc = (function () {
         var h = G.hero, t = G.t;
         PixelArt.rain(c, { x: 0, y: 0, w: 640, h: 360 }, t, 1);
         // 함께 쓰는 우산: 그 사람이 들고 내 쪽으로 기울인다
-        // v7 그림: 머리 위로 든 손에 우산대를 쥐고 장바구니(할머니는 비닐봉지)를 든 모습 (v7-people 7번 칸). 우산은 그 손에 붙인다.
+        // v7 그림: 어깨 높이로 든 주먹에 우산 손잡이를 쥔 모습 (v7-umbrella-poses-2px.png). 우산(v7-umbrellas-2px.png 남색)은 그 주먹에 붙인다.
         var art = o && PixelArt.v7img('v7People'), look = o && RAIN_LOOK[o.who];
-        if (o && o.on && art) {
+        if (o && o.on && art && View.umbrellaHolder(look)) {
+          View.shadow(c, o.x, 343, 18);
+          // 다가올 때는 우산을 곧게, 마주 서면 내 쪽으로 기울이고, 같이 걸을 때는 앞을 보며 뒤쪽의 나에게 기울인다
+          var od = o.walking && st.under ? 1 : o.dir;
+          View.person(c, G, o.x, 342, look, od, t, o.walking ? 'umbrellaWalk' : st.under ? 'umbrellaLean' : 'umbrella', 2.35);
+          var f = View.fistAt(look, o.x, 342, od);
+          PixelArt.umbrella(c, f.x, f.y, o.walking ? (st.under ? -.36 : 0) : (st.under ? -.18 : -.35), View.HERO_PX, 'navy');
+        } else if (o && o.on && art) {
           View.shadow(c, o.x, 343, 18);
           // 같이 걸을 때는 걷는 칸으로 앞(오른쪽)을 보고, 우산은 내 쪽 머리 위에 그대로 둔다
           View.person(c, G, o.x, 342, look, o.walking && st.under ? 1 : o.dir, t, o.walking ? 'walk' : 'umbrella', 2.35);
@@ -383,8 +390,9 @@ var Arc = (function () {
         await say(R.under);
         // 둘이 같이 걷는다
         o.walking = true;
-        var gap = o.x - G.hero.x;
-        var follow = setInterval(function () { o.x = G.hero.x + gap; }, 16);
+        // 우산을 쥔 그림이 있으면 한 우산 아래로 붙어 선다 (나란히 걷는 두 사람이 옆에서 보면 겹친다). 그 사람이 걸음을 늦춰 내가 따라붙는다.
+        var gap = o.x - G.hero.x, close = View.umbrellaHolder(RAIN_LOOK[o.who]);
+        var follow = setInterval(function () { if (close) gap = Math.max(36, gap - .7); o.x = G.hero.x + gap; }, 16);
         await Engine.walkTo(640, { speed: 90 });
         clearInterval(follow);
         G.hero.speed = 170;
