@@ -191,6 +191,10 @@ var Home = (function () {
   var FUR = [[-10, 2], [6, 8], [-3, 18], [9, 24], [-12, 30], [3, 34], [-6, 12], [11, 14], [0, 26]];
   function furOn(c, x, y, n, px) { for (var i = 0; i < Math.min(FUR.length, n * 3); i++) View.hair(c, x + FUR[i][0], y + FUR[i][1], i, px || 1); }
   // 손님이 와 있는 동안(H.tidy가 오늘)은 빗자루와 대걸레를 치워 둔다
+  // 병원 가는 날(4/22~4/23)에는 습식 캔 자리에 이동장을 꺼내 둔다. 캔은 현관 쪽 바닥(반찬통 앞)으로 비켜 둔다.
+  // (캔이 이동장 뒤에 숨어 있으면 보이지도 않고, 이동장을 누를 수 없는 순간에 대신 눌린다)
+  var WET_ASIDE = { x: 92, y: 334 };
+  function wetAt() { var s = S(); return typeof Vet !== 'undefined' && Vet.carrierShown(s) ? WET_ASIDE : P.wet; }
   function cleanTools() { var s = S(); return !!s && s.day >= Life.CLEAN_FROM && H.tidy !== s.day; }
   function gone() { var s = S(); if (H.goneDay !== s.day) { H.gone = {}; H.goneDay = s.day; } return H.gone; }
   function drawLiving(c) {
@@ -219,7 +223,7 @@ var Home = (function () {
       if (held !== 'scoop') View.item(c, 'scoop', P.scoop.x, P.scoop.y, 1.1);
       if (s.pantry.sand > 0 && held !== 'sand') View.sandBag(c, P.sand.x, P.sand.y, 1);
       if (held !== 'toy' && !(H.toy && H.toy.caught)) { if (s.toy > 0) View.toy(c, P.toy.x, P.toy.y, t); else { View.r(c, P.toy.x - 7, P.toy.y - 4, 12, 4, '#9a8f86'); } }
-      if (s.food.wet > 0 && held !== 'wet') View.item(c, 'wetFood', P.wet.x, P.wet.y, 1.05);
+      if (s.food.wet > 0 && held !== 'wet') { var wa = wetAt(); View.item(c, 'wetFood', wa.x, wa.y, 1.05); }
     }
     if (held !== 'food') View.foodBag(c, P.food.x, P.food.y, s.food.dry, 8);
     View.bowl(c, P.bowl.x, P.bowl.y, s.bowl, s.bowlKind, t);
@@ -801,7 +805,8 @@ var Home = (function () {
     catSpot(list, 'living', 200); // 고양이는 그릇보다 먼저 잡히고, 사료 봉지·물병보다는 나중에 잡힌다
     list.push({ id: 'food', x: P.food.x - 17, y: P.food.y - 36, w: 34, h: 38, chips: cost([cMin(Life.T.feed)]), tap: feedTap('dry'),
       drag: pourer('food', bowlR, function () { return !Life.feedBlock(s, 'dry'); }, function (bl) { return feedCommit('dry', bl); }, P.bowl.x + 46) });
-    if (!H.pro && s.food.wet > 0) list.push({ id: 'wet', x: P.wet.x - 14, y: P.wet.y - 28, w: 28, h: 30, chips: [cMin(Life.T.feed), cHeart(1)], tap: feedTap('wet'),
+    var wa = wetAt();
+    if (!H.pro && s.food.wet > 0) list.push({ id: 'wet', x: wa.x - 14, y: wa.y - 28, w: 28, h: 30, chips: [cMin(Life.T.feed), cHeart(1)], tap: feedTap('wet'),
       drag: pourer('wet', bowlR, function () { return !Life.feedBlock(s, 'wet'); }, function (bl) { return feedCommit('wet', bl); }, P.bowl.x + 46) });
     list.push({ id: 'bottle', x: P.bottle.x - 12, y: P.bottle.y - 36, w: 24, h: 38, chips: cost([cMin(Life.T.water)]), tap: function () { return waterCommit(); },
       drag: pourer('bottle', waterR, function () { return !s.water; }, function (bl) { return waterCommit(bl); }, P.water.x + 44) });
@@ -881,7 +886,7 @@ var Home = (function () {
     return list;
   }
   function walkable(p) {
-    if (H.mode === 'night' || H.closeUp || H.clean || H.arcHot) return null;
+    if (H.mode === 'night' || H.closeUp || H.clean || H.arcHot || H.lock) return null;
     return Math.max(H.room === 'living' ? 130 : 230, Math.min(H.room === 'living' ? 560 : 520, p.x));
   }
 

@@ -174,7 +174,12 @@ var Engine = (function () {
       if (k.ty !== null && k.ty !== undefined) { var cy = k.ty - k.y; k.y += Math.sign(cy) * Math.min(Math.abs(cy), 80 * dt); }
       if (Math.abs(cx) <= cs) { k.x = k.tx; k.tx = null; k.walking = false; var b = catArrivals; catArrivals = []; b.forEach(function (f) { f(); }); }
       else { k.x += Math.sign(cx) * cs; k.dir = cx > 0 ? 1 : -1; k.walking = true; }
-    } else k.walking = false;
+    } else {
+      k.walking = false;
+      // 고양이 걸음도 같다: 밥을 주거나 쓰다듬어서 목적지가 지워졌으면(tx = null), 그 걸음을 기다리던 장면은 그 자리에서 이어 간다
+      // (예: 병원 가는 날 이동장으로 걸어오던 고양이가 멈추면 병원 길이 영영 열리지 않았다)
+      if (catArrivals.length) { var b0 = catArrivals; catArrivals = []; b0.forEach(function (f) { f(); }); }
+    }
   }
   function stopActors() { G.hero.tx = null; G.cat.tx = null; var a = arrivals.map(function (x) { return x.resolve; }).concat(catArrivals); arrivals = []; catArrivals = []; a.forEach(function (f) { f(); }); }
 

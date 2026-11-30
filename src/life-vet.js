@@ -18,6 +18,7 @@ var Vet = (function () {
   // ---------- 집 ----------
   // 이동장은 아픈 걸 안 아침부터 병원에 다녀올 때까지 현관 옆에 꺼내 둔다
   function carrierOut(s) { return !!s && Life.vetDue(s) && !!s.seen.vetKnown && s.day <= Life.VET.day + 1; }
+  function carrierShown(s) { return carrierOut(s) || ST.inside; } // 거실에 이동장이 그려져 있다 (Home이 습식 캔을 비켜 둔다)
   function canGo(s) {
     var h = H();
     if (h.pro || h.closeUp || h.mode === 'night') return false;
@@ -33,17 +34,20 @@ var Vet = (function () {
     View.text(c, '이동장', CARRIER.x + CARRIER.w / 2, CARRIER.y + CARRIER.h / 2 + 4, 10, '#55505a', 'center');
     if (ST.inside) View.text(c, '(' + s.cat + ')', CARRIER.x + CARRIER.w / 2, CARRIER.y - 6, 9, '#55505a', 'center');
   }
+  // 이동장이 보이는 동안은 언제나 누를 수 있게 둔다. 지금 갈 수 없으면 누른 뒤 그 까닭을 말한다.
+  // (누를 자리를 감추면 이동장을 눌러도 그 뒤나 옆의 물건이 대신 눌린다)
   function homeSpots(room) {
-    var s = S(); if (room !== 'living' || !carrierOut(s) || !canGo(s) || ST.trip) return [];
-    var closed = H().mode !== 'morning' && !Life.vetOpen(s, s.minute);
-    if (closed && s.seen.vetClosed === s.day) return [];
-    return [{ id: 'carrier', x: CARRIER.x - 4, y: CARRIER.y - 6, w: CARRIER.w + 8, h: CARRIER.h + 10, pulse: true, chips: closed ? null : [Home.cMin(Life.VET.trip)], tap: tapCarrier }];
+    var s = S(), h = H();
+    if (room !== 'living' || !carrierOut(s) || h.pro || h.closeUp || h.mode === 'night' || ST.trip) return [];
+    var go = canGo(s), closed = h.mode !== 'morning' && !Life.vetOpen(s, s.minute), told = closed && s.seen.vetClosed === s.day;
+    return [{ id: 'carrier', x: CARRIER.x - 4, y: CARRIER.y - 6, w: CARRIER.w + 8, h: CARRIER.h + 10, pulse: go && !told, chips: go && !closed ? [Home.cMin(Life.VET.trip)] : null, tap: tapCarrier }];
   }
   function tapCarrier() {
     var s = S(), h = H();
+    if (!canGo(s)) return say([me('지금은 나갈 때가 아니야.')]);
     if (h.mode === 'morning' && s.wearing !== 'suit') { UI.sfx('bad'); return say(V().suitFirst); }
     if (h.mode !== 'morning' && !Life.vetOpen(s, s.minute)) { s.seen.vetClosed = s.day; UI.sfx('bad'); return say(V().closed); }
-    return Engine.walkTo(CARRIER.x + CARRIER.w + 24).then(function () {
+    return Engine.walkTo(CARRIER.x + CARRIER.w + 48).then(function () { // 이동장 문 앞에 쪼그려 앉을 자리 (무릎이 이동장을 가리지 않게)
       G.hero.dir = -1;
       if (!Town.go('vet')) return say([me('지금은 나갈 때가 아니야.')]);
       return null;
@@ -152,14 +156,23 @@ var Vet = (function () {
   async function run() {
     var s = S(), h = H(), k = G.cat, morning = h.mode === 'morning';
     var when = morning ? (s.day === Life.VET.day ? 'am' : 'next') : (s.vetPm === s.day ? 'pm' : 'eve');
-    ST.trip = true;
+    // 다녀와서 고양이가 물그릇으로 갈 때까지 집 안의 다른 물건은 누를 수 없다
+    // (고양이가 이동장으로 걸어오는 사이 밥을 주면 그 걸음이 멈춰, 병원 길이 열리지 않은 채 멈춰 있었다)
+    ST.trip = true; h.lock = true;
+    try { return await trip(s, h, k, morning, when); } finally { h.lock = false; ST.trip = false; ST.inside = false; }
+  }
+  async function trip(s, h, k, morning, when) {
     Arc.stopMoment();
-    // 이동장에 넣는다
+    // 이동장 문 앞에 쪼그려 앉아 기다리면 고양이가 걸어 들어간다
+    G.hero.dir = -1; G.hero.pose = 'kneel';
     if (!s.hidden) {
-      h.catAct = 'still'; k.visible = true; k.room = 'living'; k.pose = 'walk';
+      if (k.room !== 'living') { k.x = 560; k.y = 336; } // 방에 있던 고양이는 방문으로 나온다
+      h.catAct = 'still'; k.visible = true; k.room = 'living'; k.pose = 'walk'; k.dir = -1;
       await Engine.catTo(CARRIER.x + CARRIER.w / 2, { y: 336 });
     }
     k.visible = false; ST.inside = true; UI.sfx('door');
+    await Engine.sleep(.3);
+    G.hero.pose = null;
     await say(V().carrierIn(s));
     if (morning) {
       await say(V().toBranch);
@@ -316,5 +329,5 @@ var Vet = (function () {
   }
   if (typeof document !== 'undefined') init();
 
-  return { homeBeats: homeBeats, door: door, morningBeats: morningBeats, noon: noon, pmAt: pmAt, run: run, CARRIER: CARRIER, ST: ST, carrierOut: carrierOut };
+  return { homeBeats: homeBeats, door: door, morningBeats: morningBeats, noon: noon, pmAt: pmAt, run: run, CARRIER: CARRIER, ST: ST, carrierOut: carrierOut, carrierShown: carrierShown };
 }());
