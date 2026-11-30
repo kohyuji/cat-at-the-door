@@ -5943,7 +5943,12 @@ var Engine = (function () {
       if (k.ty !== null && k.ty !== undefined) { var cy = k.ty - k.y; k.y += Math.sign(cy) * Math.min(Math.abs(cy), 80 * dt); }
       if (Math.abs(cx) <= cs) { k.x = k.tx; k.tx = null; k.walking = false; var b = catArrivals; catArrivals = []; b.forEach(function (f) { f(); }); }
       else { k.x += Math.sign(cx) * cs; k.dir = cx > 0 ? 1 : -1; k.walking = true; }
-    } else k.walking = false;
+    } else {
+      k.walking = false;
+      // 고양이 걸음도 같다: 밥을 주거나 쓰다듬어서 목적지가 지워졌으면(tx = null), 그 걸음을 기다리던 장면은 그 자리에서 이어 간다
+      // (예: 병원 가는 날 이동장으로 걸어오던 고양이가 멈추면 병원 길이 영영 열리지 않았다)
+      if (catArrivals.length) { var b0 = catArrivals; catArrivals = []; b0.forEach(function (f) { f(); }); }
+    }
   }
   function stopActors() { G.hero.tx = null; G.cat.tx = null; var a = arrivals.map(function (x) { return x.resolve; }).concat(catArrivals); arrivals = []; catArrivals = []; a.forEach(function (f) { f(); }); }
 
@@ -6229,6 +6234,10 @@ var Home = (function () {
   var FUR = [[-10, 2], [6, 8], [-3, 18], [9, 24], [-12, 30], [3, 34], [-6, 12], [11, 14], [0, 26]];
   function furOn(c, x, y, n, px) { for (var i = 0; i < Math.min(FUR.length, n * 3); i++) View.hair(c, x + FUR[i][0], y + FUR[i][1], i, px || 1); }
   // 손님이 와 있는 동안(H.tidy가 오늘)은 빗자루와 대걸레를 치워 둔다
+  // 병원 가는 날(4/22~4/23)에는 습식 캔 자리에 이동장을 꺼내 둔다. 캔은 현관 쪽 바닥(반찬통 앞)으로 비켜 둔다.
+  // (캔이 이동장 뒤에 숨어 있으면 보이지도 않고, 이동장을 누를 수 없는 순간에 대신 눌린다)
+  var WET_ASIDE = { x: 92, y: 334 };
+  function wetAt() { var s = S(); return typeof Vet !== 'undefined' && Vet.carrierShown(s) ? WET_ASIDE : P.wet; }
   function cleanTools() { var s = S(); return !!s && s.day >= Life.CLEAN_FROM && H.tidy !== s.day; }
   function gone() { var s = S(); if (H.goneDay !== s.day) { H.gone = {}; H.goneDay = s.day; } return H.gone; }
   function drawLiving(c) {
@@ -6257,7 +6266,7 @@ var Home = (function () {
       if (held !== 'scoop') View.item(c, 'scoop', P.scoop.x, P.scoop.y, 1.1);
       if (s.pantry.sand > 0 && held !== 'sand') View.sandBag(c, P.sand.x, P.sand.y, 1);
       if (held !== 'toy' && !(H.toy && H.toy.caught)) { if (s.toy > 0) View.toy(c, P.toy.x, P.toy.y, t); else { View.r(c, P.toy.x - 7, P.toy.y - 4, 12, 4, '#9a8f86'); } }
-      if (s.food.wet > 0 && held !== 'wet') View.item(c, 'wetFood', P.wet.x, P.wet.y, 1.05);
+      if (s.food.wet > 0 && held !== 'wet') { var wa = wetAt(); View.item(c, 'wetFood', wa.x, wa.y, 1.05); }
     }
     if (held !== 'food') View.foodBag(c, P.food.x, P.food.y, s.food.dry, 8);
     View.bowl(c, P.bowl.x, P.bowl.y, s.bowl, s.bowlKind, t);
@@ -6839,7 +6848,8 @@ var Home = (function () {
     catSpot(list, 'living', 200); // 고양이는 그릇보다 먼저 잡히고, 사료 봉지·물병보다는 나중에 잡힌다
     list.push({ id: 'food', x: P.food.x - 17, y: P.food.y - 36, w: 34, h: 38, chips: cost([cMin(Life.T.feed)]), tap: feedTap('dry'),
       drag: pourer('food', bowlR, function () { return !Life.feedBlock(s, 'dry'); }, function (bl) { return feedCommit('dry', bl); }, P.bowl.x + 46) });
-    if (!H.pro && s.food.wet > 0) list.push({ id: 'wet', x: P.wet.x - 14, y: P.wet.y - 28, w: 28, h: 30, chips: [cMin(Life.T.feed), cHeart(1)], tap: feedTap('wet'),
+    var wa = wetAt();
+    if (!H.pro && s.food.wet > 0) list.push({ id: 'wet', x: wa.x - 14, y: wa.y - 28, w: 28, h: 30, chips: [cMin(Life.T.feed), cHeart(1)], tap: feedTap('wet'),
       drag: pourer('wet', bowlR, function () { return !Life.feedBlock(s, 'wet'); }, function (bl) { return feedCommit('wet', bl); }, P.bowl.x + 46) });
     list.push({ id: 'bottle', x: P.bottle.x - 12, y: P.bottle.y - 36, w: 24, h: 38, chips: cost([cMin(Life.T.water)]), tap: function () { return waterCommit(); },
       drag: pourer('bottle', waterR, function () { return !s.water; }, function (bl) { return waterCommit(bl); }, P.water.x + 44) });
@@ -6919,7 +6929,7 @@ var Home = (function () {
     return list;
   }
   function walkable(p) {
-    if (H.mode === 'night' || H.closeUp || H.clean || H.arcHot) return null;
+    if (H.mode === 'night' || H.closeUp || H.clean || H.arcHot || H.lock) return null;
     return Math.max(H.room === 'living' ? 130 : 230, Math.min(H.room === 'living' ? 560 : 520, p.x));
   }
 
@@ -9643,6 +9653,7 @@ var Vet = (function () {
   // ---------- 집 ----------
   // 이동장은 아픈 걸 안 아침부터 병원에 다녀올 때까지 현관 옆에 꺼내 둔다
   function carrierOut(s) { return !!s && Life.vetDue(s) && !!s.seen.vetKnown && s.day <= Life.VET.day + 1; }
+  function carrierShown(s) { return carrierOut(s) || ST.inside; } // 거실에 이동장이 그려져 있다 (Home이 습식 캔을 비켜 둔다)
   function canGo(s) {
     var h = H();
     if (h.pro || h.closeUp || h.mode === 'night') return false;
@@ -9658,17 +9669,20 @@ var Vet = (function () {
     View.text(c, '이동장', CARRIER.x + CARRIER.w / 2, CARRIER.y + CARRIER.h / 2 + 4, 10, '#55505a', 'center');
     if (ST.inside) View.text(c, '(' + s.cat + ')', CARRIER.x + CARRIER.w / 2, CARRIER.y - 6, 9, '#55505a', 'center');
   }
+  // 이동장이 보이는 동안은 언제나 누를 수 있게 둔다. 지금 갈 수 없으면 누른 뒤 그 까닭을 말한다.
+  // (누를 자리를 감추면 이동장을 눌러도 그 뒤나 옆의 물건이 대신 눌린다)
   function homeSpots(room) {
-    var s = S(); if (room !== 'living' || !carrierOut(s) || !canGo(s) || ST.trip) return [];
-    var closed = H().mode !== 'morning' && !Life.vetOpen(s, s.minute);
-    if (closed && s.seen.vetClosed === s.day) return [];
-    return [{ id: 'carrier', x: CARRIER.x - 4, y: CARRIER.y - 6, w: CARRIER.w + 8, h: CARRIER.h + 10, pulse: true, chips: closed ? null : [Home.cMin(Life.VET.trip)], tap: tapCarrier }];
+    var s = S(), h = H();
+    if (room !== 'living' || !carrierOut(s) || h.pro || h.closeUp || h.mode === 'night' || ST.trip) return [];
+    var go = canGo(s), closed = h.mode !== 'morning' && !Life.vetOpen(s, s.minute), told = closed && s.seen.vetClosed === s.day;
+    return [{ id: 'carrier', x: CARRIER.x - 4, y: CARRIER.y - 6, w: CARRIER.w + 8, h: CARRIER.h + 10, pulse: go && !told, chips: go && !closed ? [Home.cMin(Life.VET.trip)] : null, tap: tapCarrier }];
   }
   function tapCarrier() {
     var s = S(), h = H();
+    if (!canGo(s)) return say([me('지금은 나갈 때가 아니야.')]);
     if (h.mode === 'morning' && s.wearing !== 'suit') { UI.sfx('bad'); return say(V().suitFirst); }
     if (h.mode !== 'morning' && !Life.vetOpen(s, s.minute)) { s.seen.vetClosed = s.day; UI.sfx('bad'); return say(V().closed); }
-    return Engine.walkTo(CARRIER.x + CARRIER.w + 24).then(function () {
+    return Engine.walkTo(CARRIER.x + CARRIER.w + 48).then(function () { // 이동장 문 앞에 쪼그려 앉을 자리 (무릎이 이동장을 가리지 않게)
       G.hero.dir = -1;
       if (!Town.go('vet')) return say([me('지금은 나갈 때가 아니야.')]);
       return null;
@@ -9777,14 +9791,23 @@ var Vet = (function () {
   async function run() {
     var s = S(), h = H(), k = G.cat, morning = h.mode === 'morning';
     var when = morning ? (s.day === Life.VET.day ? 'am' : 'next') : (s.vetPm === s.day ? 'pm' : 'eve');
-    ST.trip = true;
+    // 다녀와서 고양이가 물그릇으로 갈 때까지 집 안의 다른 물건은 누를 수 없다
+    // (고양이가 이동장으로 걸어오는 사이 밥을 주면 그 걸음이 멈춰, 병원 길이 열리지 않은 채 멈춰 있었다)
+    ST.trip = true; h.lock = true;
+    try { return await trip(s, h, k, morning, when); } finally { h.lock = false; ST.trip = false; ST.inside = false; }
+  }
+  async function trip(s, h, k, morning, when) {
     Arc.stopMoment();
-    // 이동장에 넣는다
+    // 이동장 문 앞에 쪼그려 앉아 기다리면 고양이가 걸어 들어간다
+    G.hero.dir = -1; G.hero.pose = 'kneel';
     if (!s.hidden) {
-      h.catAct = 'still'; k.visible = true; k.room = 'living'; k.pose = 'walk';
+      if (k.room !== 'living') { k.x = 560; k.y = 336; } // 방에 있던 고양이는 방문으로 나온다
+      h.catAct = 'still'; k.visible = true; k.room = 'living'; k.pose = 'walk'; k.dir = -1;
       await Engine.catTo(CARRIER.x + CARRIER.w / 2, { y: 336 });
     }
     k.visible = false; ST.inside = true; UI.sfx('door');
+    await Engine.sleep(.3);
+    G.hero.pose = null;
     await say(V().carrierIn(s));
     if (morning) {
       await say(V().toBranch);
@@ -9941,7 +9964,7 @@ var Vet = (function () {
   }
   if (typeof document !== 'undefined') init();
 
-  return { homeBeats: homeBeats, door: door, morningBeats: morningBeats, noon: noon, pmAt: pmAt, run: run, CARRIER: CARRIER, ST: ST, carrierOut: carrierOut };
+  return { homeBeats: homeBeats, door: door, morningBeats: morningBeats, noon: noon, pmAt: pmAt, run: run, CARRIER: CARRIER, ST: ST, carrierOut: carrierOut, carrierShown: carrierShown };
 }());
 
 </script>
