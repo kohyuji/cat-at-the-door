@@ -802,8 +802,8 @@ var Work = (function () {
     else if (item === 'charcoal') View.charcoal(c, x, y, .9 * scale);
     else if (item === 'robot') View.robot(c, x, y, 46 * scale);
     else if (item === 'autoToy') View.autoToy(c, x, y, 34 * scale);
-    // 딸기 한 팩: 그림(ChatGPT)이 오기 전까지는 회색 상자
-    else if (item === 'fruit' && !PixelArt.v7propIn(c, 20, x - 15 * scale, y - 22 * scale, 30 * scale, 22 * scale)) ph(c, x - 15 * scale, y - 22 * scale, 30 * scale, 22 * scale, '딸기', '#e9b7b0');
+    // 딸기 한 팩 (v7-props-2.png Q06). 그림을 못 읽으면 회색 상자
+    else if (item === 'fruit' && !PixelArt.v7prop2In(c, 6, x - 15 * scale, y - 22 * scale, 30 * scale, 22 * scale)) ph(c, x - 15 * scale, y - 22 * scale, 30 * scale, 22 * scale, '딸기', '#e9b7b0');
   }
   function itemTop(item) { return item === 'tower' ? 96 : item === 'charcoal' ? 52 : item === 'toy' ? 20 : item === 'robot' ? 40 : item === 'fruit' ? 24 : 38; }
   function shown(item) { var sh = Wk.shop; return sh.pro || Life.onShelf(S(), item); }

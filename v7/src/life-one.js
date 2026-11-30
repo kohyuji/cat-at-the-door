@@ -197,6 +197,8 @@ var One = (function () {
   async function date() {
     var s = S(), a = Life.appt(s, 'date'), D = Life.DATE, arrive = s.minute + 20, early = a.at - arrive >= 20;
     s.minute = early ? arrive : Math.max(arrive, a.at);
+    // 봄 원피스를 샀으면 입고 나간다 (집에 돌아오면 다시 후드티로 갈아입는다)
+    if (s.owned && s.owned.dress) s.wearing = 'dress';
     var one = { x: early ? 700 : 330, y: 342, v: SH.v, dir: -1 };
     Town.stage({ title: '역 앞 영화관', place: 'cinema', img: 'bgCinema', heroX: early ? 220 : 250, dir: 1, bg: '#d4d0dc', boxes: [{ x: 60, y: 60, w: 520, h: 120, label: '상영관 입구', fill: '#bfb9c9', bg: true }], people: [one] });
     await Engine.fade(0, .35);
@@ -228,6 +230,7 @@ var One = (function () {
     Life.oneMeet(s, 'date'); Life.dateOut(s, dinner);
     Life.apptDone(s, 'date');
     await Engine.fade(1, .35);
+    if (s.wearing === 'dress') s.wearing = 'hoodie';
     await Town.backIn(120);
   }
 

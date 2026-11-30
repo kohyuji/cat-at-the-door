@@ -450,4 +450,7 @@ i.o { background: #e5484d; } i.n { background: #2e9e5b; } i.a { background: #2f6
 .shop-row .p { display: grid; justify-items: end; font-weight: 700; }
 .shop-pic { width: 52px; height: 52px; border-radius: 10px; background: #c9c9c9; color: #555; display: grid; place-items: center; font-size: 11px; }
 .shop-pic.big { width: 96px; height: 96px; justify-self: center; font-size: 13px; }
+.shop-pic.art { background: #f2f2f4; }
+.shop-pic.art i { display: block; background-repeat: no-repeat; image-rendering: pixelated; }
+.ios-app-icon span.glyph.art { background-size: 312px 52px; background-repeat: no-repeat; border-radius: 12px; }
 .hud-wallet { cursor: pointer; }

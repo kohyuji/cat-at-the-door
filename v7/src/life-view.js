@@ -101,8 +101,19 @@ var View = (function () {
   var PEOPLE_INDEX = { customerA: 26, customerB: 27, customerC: 28, lead: 24, peer: 25 };
   // 주인공은 codex-v5의 R6 그림(48×64 칸)으로 그린다. 한 픽셀이 화면 4점 (codex-v5와 같고, 지점 사람들과 키가 맞는다).
   var HERO_PX = 4;
+  // 주인공 옷: 정장, 봄 원피스(5/2 영화 약속에 입고 간 날), 그 밖에는 후드티
+  function look(s) { return s && s.wearing === 'suit' ? 'suit' : s && s.wearing === 'dress' ? 'dress' : 'hoodie'; }
+  // 봄 원피스 (v7-umbrella-poses-2px.png 3번 줄): 0~3 걷기, 4 서기, 5 정면, 6 앉기. 다른 동작은 서기로 그린다.
+  function dressPose(c, x, y, dir, t, pose, u) {
+    var flip = dir < 0, i = 28;
+    if (pose === 'walk' || pose === 'umbrellaWalk' || pose === 'carryWalk') i = 24 + Math.floor((t || 0) * 6) % 4;
+    else if (pose === 'sit' || pose === 'study') i = 30;
+    else if (pose === 'front' || pose === 'tired' || pose === 'back' || dir === 0) { i = 29; flip = false; }
+    return PixelArt.native(c, 'umb', i, x, y, u, flip);
+  }
   function heroPose(c, G, x, y, variant, dir, t, pose, scale) {
     if (!img(G, 'r6People')) return false;
+    if (variant === 'dress') { if (dressPose(c, x, y, dir, t, pose, HERO_PX * (scale || 2.35) / 2.35)) return true; variant = 'hoodie'; }
     var suit = variant === 'suit', u = HERO_PX * (scale || 2.35) / 2.35, rf = Math.floor((t || 0) * 3) % 2, f4 = Math.floor((t || 0) * 5) % 4, flip = dir < 0, N = PixelArt.native;
     if (pose === 'walk' || pose === 'umbrellaWalk') return N(c, 'people', (suit ? 8 : 0) + Math.floor((t || 0) * 10) % 8, x, y, u, flip);
     if (pose === 'sweep' || pose === 'mop') return N(c, 'clean', (pose === 'mop' ? 4 : 0) + (suit ? 2 : 0) + rf, x, y, u, flip);
@@ -135,9 +146,18 @@ var View = (function () {
   var V7ROW = { one: 0, mate: 2, grandma: 3, owner: 4, vetDoc: 5, greeter: 6, eunji: 7, dasom: 8, junho: 9 };
   // 성훈 씨 추가 동작 (1번 줄)
   var ONE_X = { floorSit: 8, reach: 9, carrierStand: 14, showPhone: 15 };
+  // 우산을 쥔 사람 (v7-umbrella-poses-2px.png 0~2번 줄): 0~3 걷기, 4 서기, 5 옆 사람 쪽으로 기울인 서기.
+  // 주먹 가운데가 모든 칸에서 칸의 (66, 80)이다. 우산은 그 자리에 붙인다.
+  var UMB_ROW = { one: 0, grandma: 1, owner: 2 };
+  function umbrellaHolder(variant) { return UMB_ROW[variant] !== undefined && !!PixelArt.v7img('v7UmbPoses') && PixelArt.umbrellaReady(); }
+  function fistAt(variant, x, y, dir, scale) { var k = (scale || 2.35) / 2.35; return { x: x + 36 * k * (dir < 0 ? -1 : 1), y: y - 88 * k }; }
   function v7Person(c, G, x, y, variant, dir, t, pose, scale) {
     var row = V7ROW[variant]; if (row === undefined || !img(G, 'v7People')) return false;
     var u = HERO_PX * (scale || 2.35) / 2.35, flip = dir < 0, i;
+    if ((pose === 'umbrella' || pose === 'umbrellaWalk' || pose === 'umbrellaLean') && umbrellaHolder(variant)) {
+      i = UMB_ROW[variant] * 8 + (pose === 'umbrellaWalk' ? Math.floor((t || 0) * 6) % 4 : pose === 'umbrellaLean' ? 5 : 4);
+      return PixelArt.native(c, 'umb', i, x, y, u, flip);
+    }
     if (pose === 'walk' || pose === 'umbrellaWalk') i = row * 8 + Math.floor((t || 0) * 6) % 4;
     else if (variant === 'one' && pose === 'carrierWalk') i = 10 + Math.floor((t || 0) * 6) % 4;
     else if (variant === 'one' && ONE_X[pose] !== undefined) i = ONE_X[pose];
@@ -156,7 +176,7 @@ var View = (function () {
   // 사람: 서기, 걷기, 쪼그리기 등. scale은 r4 기본 크기의 배수.
   function person(c, G, x, y, variant, dir, t, pose, scale, hue) {
     scale = scale || 2.15;
-    if ((variant === 'me' || variant === 'hoodie' || variant === 'suit') && heroPose(c, G, x, y, variant, dir, t, pose, scale)) return;
+    if ((variant === 'me' || variant === 'hoodie' || variant === 'suit' || variant === 'dress') && heroPose(c, G, x, y, variant, dir, t, pose, scale)) return;
     if (V7ROW[variant] !== undefined) { if (v7Person(c, G, x, y, variant, dir, t, pose, scale)) return; variant = variant === 'one' ? 'customerA' : 'customerC'; }
     var A = PixelArt.atlas, im;
     if ((variant === 'customerA' || variant === 'customerB' || variant === 'customerC') && hue !== undefined && hue !== null && (im = img(G, 'r4People'))) {
@@ -403,8 +423,11 @@ var View = (function () {
     box(c, x - w / 2, y, w, 15, red ? '#ffd9d2' : '#fffdf2', INK, 1.5);
     text(c, s, x, y + 8, 11, red ? '#c0392b' : INK);
   }
+  // 작은 캣타워와 자동 급식기는 v7-props-2.png Q00, Q01 (거실에서 50×96, 32×42). 그림을 못 읽을 때만 예전 점 그림.
   function catTower(c, x, y, scale) {
-    scale = scale || 1; c.save(); c.translate(x, y); c.scale(scale, scale);
+    scale = scale || 1;
+    if (PixelArt.v7prop2(c, 0, x, y, 50 * scale / .95, 96 * scale / .95)) return;
+    c.save(); c.translate(x, y); c.scale(scale, scale);
     box(c, -26, -6, 52, 8, '#d9c9b0', INK, 2);
     r(c, -4, -70, 8, 64, '#c9a46f'); for (var i = -66; i < -8; i += 5) r(c, -4, i, 8, 1, '#a9844f');
     box(c, -22, -76, 30, 8, '#cdbba2', INK, 2); box(c, -6, -46, 30, 8, '#cdbba2', INK, 2);
@@ -412,7 +435,9 @@ var View = (function () {
     c.restore();
   }
   function feeder(c, x, y, scale) {
-    scale = scale || 1; c.save(); c.translate(x, y); c.scale(scale, scale);
+    scale = scale || 1;
+    if (PixelArt.v7prop2(c, 1, x, y, 32 * scale / .9, 42 * scale / .9)) return;
+    c.save(); c.translate(x, y); c.scale(scale, scale);
     box(c, -13, -44, 26, 22, '#bfe0f0', INK, 2); r(c, -9, -36, 18, 11, '#a7744a');
     box(c, -15, -24, 30, 20, '#eceff1', INK, 2); r(c, -4, -18, 3, 3, '#e0574f'); r(c, 3, -18, 5, 2, '#7d8a97');
     box(c, -17, -6, 34, 7, '#fffaf0', INK, 2); r(c, -12, -6, 24, 3, '#a7744a');
@@ -484,7 +509,7 @@ var View = (function () {
   // ---------- 손짓 안내 손 ----------
   // 그림은 ChatGPT가 만든다: assets/v7/v7-guide.png (192×192 칸 넷: 0 가리키는 손, 1 누르는 손, 2 쓰다듬는 손바닥, 3 누른 자리의 물결).
   // 0, 1은 검지 끝, 2는 손바닥이 닿는 곳이 칸의 아래 가운데(96, 184)에 온다. 3 물결은 칸 가운데(96, 96)가 누른 자리다. 화면에는 칸 하나를 48점으로 그린다.
-  // 그 그림이 오기 전까지는 r4 손 그림(가리키는 손 10번, 쓰다듬는 손 11번)을 쓴다. 손끝이 (x, y)에 닿게 놓는다.
+  // 그 그림을 못 읽으면 r4 손 그림(가리키는 손 10번, 쓰다듬는 손 11번)을 쓴다. 손끝이 (x, y)에 닿게 놓는다.
   var GUIDE_TIP = { 10: [186 / 187, 20 / 90], 11: [130 / 171, 1] };
   function guideHand(c, G, kind, x, y, a, flip) {
     if (a <= 0) return;
@@ -532,7 +557,7 @@ var View = (function () {
     wallClock: wallClock, slotClock: slotClock, bowl: bowl, waterBowl: waterBowl, litterBox: litterBox, foodBag: foodBag, bag: bag, hangerSuit: hangerSuit, hair: hair,
     bed: bed, roomDoor: roomDoor, entranceDoor: entranceDoor, windowView: windowView, toy: toy, card: card, brochure: brochure, bubble: bubble,
     priceTag: priceTag, catTower: catTower, feeder: feeder, robot: robot, autoToy: autoToy, chart: chart, charcoal: charcoal, cup: cup, lunchbox: lunchbox, sandBag: sandBag,
-    broom: broom, mop: mop, floorDirt: floorDirt, dirtSpots: dirtSpots, commuter: commuter, BED: BED, HERO_PX: HERO_PX, carryHand: carryHand, gripAt: gripAt, V7ROW: V7ROW, v7cat: v7cat,
+    broom: broom, mop: mop, floorDirt: floorDirt, dirtSpots: dirtSpots, commuter: commuter, BED: BED, HERO_PX: HERO_PX, carryHand: carryHand, gripAt: gripAt, fistAt: fistAt, umbrellaHolder: umbrellaHolder, look: look, V7ROW: V7ROW, v7cat: v7cat,
     arrow: arrow, guideHand: guideHand, outline: outline, fx: fx, tint: tint, nightTint: nightTint, lampGlow: lampGlow
   };
 }());
