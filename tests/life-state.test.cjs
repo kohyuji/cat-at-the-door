@@ -8,7 +8,8 @@ const T = Life.T;
 function play(s, id, o = {}) {
   const p = Life.plan(s, id), st = Life.consult(p);
   if (st.done) return Life.finish(s, p, st);
-  for (const f of p.facts) if (f !== 'life' && !(o.noHook && f === 'hook')) Life.note(p, st, f);
+  // 수첩에 들어가는 만큼, 미루려는 이유 → 걱정 → 예산 순서로 적는다
+  for (const f of ['hook', 'worry', 'budget']) if (p.facts.includes(f) && !(o.noHook && f === 'hook')) Life.note(p, st, f);
   for (let i = 0; i < (o.slow || 0); i++) Life.timeout(p, st);
   Life.listened(p, st);
   for (let i = 0; i < (o.wrong || 0) && !st.done; i++) Life.pickProduct(p, st, p.product === 'home' ? 'dental' : 'home');
@@ -697,14 +698,54 @@ test('필요한 보장만 넣으면 모든 고객이 예산 안에 들어온다'
   }
 });
 
+test('상담 노트: 얇은 수첩은 한 줄, 쇼핑 앱 노트를 사면 두 줄, 가죽 다이어리는 세 줄', () => {
+  const s = Life.create('나', '보리');
+  s.day = 2; s.energy = 4;
+  const fill = () => { const p = Life.plan(s, 'c2'), st = Life.consult(p); for (const f of p.facts) Life.note(p, st, f); return st.notes.length; };
+  assert.equal(fill(), 1);
+  assert.equal(Life.storeShown(s, 'notebook'), true);
+  assert.equal(Life.storeShown(s, 'planner'), false);       // 4/20부터
+  assert.equal(Life.order(s, 'notebook').ok, true);
+  assert.equal(fill(), 1);                                    // 주문한 다음 날 온다
+  s.day = 3; Life.deliveries(s);
+  assert.equal(fill(), 2);
+  s.day = 8; assert.equal(Life.order(s, 'planner').ok, true);
+  s.day = 9; Life.deliveries(s);
+  assert.equal(fill(), 3);
+  assert.equal(Life.storeShown(s, 'notebook'), false);      // 다이어리가 있으면 노트는 안 보인다
+  // 적은 줄을 다시 누르면 지워지고, 그 자리에 다른 말을 적을 수 있다
+  s.owned.planner = false; s.owned.notebook = false;
+  const p = Life.plan(s, 'c2'), st = Life.consult(p);
+  Life.note(p, st, 'life');
+  assert.equal(Life.note(p, st, 'worry').full, true);
+  Life.note(p, st, 'life');
+  assert.equal(Life.note(p, st, 'worry').ok, true);
+  assert.deepEqual(st.notes, ['worry']);
+});
+
+test('딸기는 할머니를 알게 된 것만으로는 안 보이고, 고양이를 부탁했거나 반찬통을 받은 뒤에 보인다', () => {
+  const s = Life.create('나', '보리');
+  s.day = 2; Life.reach(s, 'bow');
+  assert.equal(Life.person(s, 'grandma').met, true);
+  assert.equal(Life.onShelf(s, 'fruit'), false);
+  assert.equal(Life.buy(s, 'fruit').why, 'notYet');
+  s.seen.dish = true;
+  assert.equal(Life.onShelf(s, 'fruit'), true);
+  const t = Life.create('나', '보리');
+  t.day = 2; Life.reach(t, 'bow');
+  Life.person(t, 'grandma').asked = 1;
+  assert.equal(Life.onShelf(t, 'fruit'), true);
+});
+
 test('상담은 듣기, 설계하기, 청약서, 설명과 서명 순서로 흘러간다', () => {
   const s = Life.create('나', '보리');
   s.day = 2; s.energy = 4;
   const p = Life.plan(s, 'c2'), st = Life.consult(p);
   assert.equal(st.stage, 'listen');
   assert.equal(st.mood, Life.SIGN_MOOD);
+  assert.equal(p.cap, 1);                                    // 지점에서 받은 얇은 수첩은 한 줄
   assert.equal(Life.note(p, st, 'worry').ok, true);
-  Life.note(p, st, 'budget'); Life.note(p, st, 'life');
+  assert.equal(Life.note(p, st, 'budget').full, true);       // 꽉 찼다
   assert.equal(Life.note(p, st, 'hook').ok, false);          // 없는 말은 적을 수 없다
   Life.listened(p, st);
   assert.equal(st.stage, 'design');
