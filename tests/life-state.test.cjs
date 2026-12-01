@@ -665,11 +665,13 @@ test('4/12 일요일 저녁에 통장 38만 원으로 시작하고, 첫 달은 5
   assert.equal(Life.DAYS.find(d => d.date === '5/1').kind, 'work');
 });
 
-test('평일 고객은 하루 한 분(첫날만 두 분)이고, 소개받은 고객은 소개가 있어야 온다', () => {
+test('평일 고객은 하루 한 분(첫날, 4/16, 4/22는 두 분)이고, 소개받은 고객은 소개가 있어야 온다', () => {
   const s = Life.create('나', '보리');
   assert.deepEqual(Life.clientsOn(1, s), ['c1', 'c16']);
-  // 4/22만 오전과 오후 두 분이다 (오후 상담을 미루고 동물병원에 갈 수 있다)
-  for (let d = 2; d < Life.DAYS.length; d++) if (Life.DAYS[d].kind === 'work') assert.ok(Life.clientsOn(d, s).length <= (d === Life.VET.day ? 2 : 1), Life.DAYS[d].date);
+  // 4/16 성훈 씨는 오후 두 번째 고객이다 (늦은 아침에 기다리다 가는 건 오전 고객뿐이다)
+  assert.deepEqual(Life.clientsOn(4, s), ['c5', 'c10']);
+  // 4/22도 오전과 오후 두 분이다 (오후 상담을 미루고 동물병원에 갈 수 있다)
+  for (let d = 2; d < Life.DAYS.length; d++) if (Life.DAYS[d].kind === 'work') assert.ok(Life.clientsOn(d, s).length <= (d === Life.VET.day || d === 4 ? 2 : 1), Life.DAYS[d].date);
   assert.deepEqual(Life.clientsOn(Life.VET.day, s), ['c4', 'c22']);
   // 회식 2차에서 넘겨받은 상담 신청 고객은 2차에 가야 온다
   assert.deepEqual(Life.clientsOn(15, s), ['c13']);
@@ -1065,6 +1067,17 @@ test('부탁: 갚지 않고 이레가 지나면 한 칸 멀어지고, 다시 손
   s.day = 17; assert.deepEqual(Life.drift(s), ['grandma']);
   assert.equal(Life.person(s, 'grandma').bond, 2);
   assert.equal(Life.person(s, 'grandma').owe, null);
+});
+
+test('4/16에 늦어도 오전 고객님만 가시고, 성훈 씨와는 상담하고 만난다', () => {
+  const s = Life.create('나', '보리');
+  s.day = 4; s.phase = 'morning'; s.minute = T.leaveBy + 30; s.wearing = 'suit';
+  Life.leaveHome(s);
+  assert.ok(s.late > 0);
+  const am = Life.plan(s, 'c5'), pm = Life.plan(s, 'c10');
+  assert.equal(am.leaves, true);
+  assert.ok(!pm.leaves);
+  assert.equal(Life.finish(s, am, Life.consult(am)).outcome, 'left');
 });
 
 test('부탁: 동기가 늦은 아침 첫 고객님을 붙잡아 주고, 야근을 나눠 하면 한 시간 일찍 들어온다', () => {

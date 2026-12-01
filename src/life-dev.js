@@ -134,8 +134,8 @@ var Dev = (function () {
     var ids = Life.clientsOn(s.day, s), pm = st.vet === 'pm' && s.day === Life.VET.day && Life.vetDue(s);
     if (pm) { Life.postpone(s, ids[1]); ids = ids.slice(0, 1); }
     ids.forEach(function (id) {
-      consult(s, id, st);
-      if (id === 'c10') { Life.oneMeet(s, 'client'); if (st.people && s.photos.length) Life.oneMeet(s, 'show'); }
+      var r = consult(s, id, st);
+      if (id === 'c10' && r.outcome !== 'left') { Life.oneMeet(s, 'client'); if (st.people && s.photos.length) Life.oneMeet(s, 'show'); }
     });
     // 5/8: 상담이 끝나면 지점에서 실적 마감 (집에 들어오는 길은 엔딩의 비 오는 귀갓길이다)
     if (Life.day(s).final) { Life.leaveOffice(s); return; }

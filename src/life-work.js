@@ -224,7 +224,7 @@ var Work = (function () {
   // 듣기 화면의 말 줄 (위치는 그릴 때마다 다시 잰다)
   function listenRows(c, k) {
     var y = 18, rows = [];
-    k.p.facts.forEach(function (f, i) {
+    (k.p.facts || []).forEach(function (f, i) {
       if (i >= k.shown) return;
       var ls = wrapLines(c, factText(k.id, f), 270, 11), h = 12 + ls.length * 15;
       rows.push({ f: f, x: 340, y: y, w: 290, h: h, lines: ls });
@@ -242,6 +242,8 @@ var Work = (function () {
     if (!k.gone) View.seated(c, G, 446 + (k.shake ? Math.sin(t * 40) * 3 : 0), 262, cl.look, 0, 2.5, cl.tint, false);
     View.box(c, 250, 206, 140, 10, '#b98a5f', '#5b4636', 2);
     View.box(c, 40, 270, 560, 96, '#c99b6c', '#5b4636', 3);
+    // 기다리다 가신 고객님: 맞은편 자리만 비어 있다 (들을 말도, 적을 노트도 없다)
+    if (k.gone) return;
     // 상담 노트 (왼쪽 위, 가로로 펼친 수첩 v7-props 16번)
     if (PixelArt.v7propIn(c, 16, 14, 14, 210, 120)) View.text(c, '상담 노트', 26, 28, 10, '#55505a', 'left');
     else ph(c, 14, 14, 210, 120, '상담 노트', '#e9e4d8');
