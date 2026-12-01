@@ -323,8 +323,8 @@ var Game = (function () {
     // 첫 출근 전날 밤: 지점장님이 이 일이 무슨 일인지 문자로 알려 준다
     if (!s.seen.bossText) {
       s.seen.bossText = true;
-      var bt = Story.phone.boss(s.me);
-      await UI.phoneWait({ from: bt.from, time: bt.time, preview: bt.preview, body: bt.body }, '7:20');
+      var bt = Story.phone.boss(s.me), bn = Town.phoneTime(); // 지금 시각에 온다 (휴대폰 위쪽 시계와 같게)
+      await UI.phoneWait({ from: bt.from, time: bn.label, preview: bt.preview, body: bt.body }, bn.clock);
       await say([me('고객님 걱정을 듣고 맞는 보험을 권하는 일... 잘할 수 있을까.')]);
     }
     // 냉장고에 붙여 둔 돌봄 메모: 고양이와 나의 하루 규칙을 종이 한 장으로

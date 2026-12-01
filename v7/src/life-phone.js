@@ -221,6 +221,9 @@ var Phone = (function () {
     $('phone').hidden = false;
     sfx('tap');
     if (P.rings) { incomingScreen(); return; }
+    // 방금 온 문자를 기다리는 중이면, 알림을 누른 것처럼 그 대화방이 바로 열린다 (다른 안 읽은 문자 사이에서 찾지 않게)
+    var w = !view && P.waits.filter(function (x) { return !x.read; })[0];
+    if (w) { thread(w.c); return; }
     if (view === 'camera') camera(); else if (view === 'bank') bank(); else if (view === 'cal') { CAL_SEL = null; calApp(); } else home();
   }
   function close() {

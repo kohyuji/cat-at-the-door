@@ -44,8 +44,9 @@ var Life = (function () {
     roller: { price: 3000, once: true }, coffee: { price: 2000 }, lunch: { price: 6000 },
     // 4/17(금)부터 진열되는 자동 물건. 손으로 하는 것보다 효과가 눈에 띄게 적다.
     robot: { price: 24000, once: true, from: 5 }, autoToy: { price: 16000, once: true, from: 5 },
-    // 딸기 한 팩: 옆집 할머니를 알게 된 뒤부터 눈에 들어온다. 빈 반찬통에 담아 돌려드리거나 찾아갈 때 들고 간다.
-    fruit: { price: 7900, met: 'grandma' }
+    // 딸기 한 팩: 옆집 할머니께 받은 게 생긴 뒤(늦는 날 고양이를 부탁했거나, 문고리에 반찬통이 걸린 뒤)부터 눈에 들어온다.
+    // 빈 반찬통에 담아 돌려드리거나 찾아갈 때 들고 간다.
+    fruit: { price: 7900, owe: 'grandma' }
   };
   // 휴대폰 쇼핑 앱: 동네 슈퍼에 없는 물건. 신상은 주마다 들어온다. 주문하면 다음 날 문 앞에 온다.
   // 통장 잔액이 모자라면 신용카드로 결제되고, 카드값은 5/8에 나간다.
@@ -55,8 +56,12 @@ var Life = (function () {
     autoLitter: { price: 289000, from: 11, once: true }, // 4/23(목)부터: 자동 화장실. 똥을 알아서 치운다 (모래는 그대로 쓴다)
     deluxeTower: { price: 129000, from: 15, once: true },// 4/27(월)부터: 디럭스 캣타워. 혼자 있는 날은 캣타워처럼, 같이 놀면 마음 +1 더
     robotPro: { price: 399000, from: 17, once: true },   // 4/29(수)부터: 물걸레 로봇청소기. 밤마다 털과 먼지를 다 치운다
-    dress: { price: 69000, from: 18, once: true, appt: 'date' } // 영화 약속을 잡은 뒤에만 눈에 들어온다
+    dress: { price: 69000, from: 18, once: true, appt: 'date' }, // 영화 약속을 잡은 뒤에만 눈에 들어온다
+    // 상담 노트: 처음엔 지점에서 받은 얇은 수첩이라 고객님 말씀을 한 줄만 적는다
+    notebook: { price: 9800, from: 2, once: true },      // 4/14(화)부터: 두꺼운 상담 노트, 두 줄
+    planner: { price: 32000, from: 8, once: true }       // 4/20(월)부터: 가죽 다이어리, 세 줄
   };
+  function noteCap(s) { return s.owned.planner ? 3 : s.owned.notebook ? 2 : 1; }
   var UMBRELLA = 5000;      // 5/8 비 오는 퇴근길, 우산을 빌려줄 사람이 없으면 슈퍼에서 비닐우산을 산다
   var AUTO_TOY_NIGHTS = 5;  // 자동 장난감은 혼자 노는 밤 다섯 번이면 닳는다
   var JOB = { pay: 41280, minutes: 240, energy: 3, lastStart: 900 }; // 주말 슈퍼 알바 (2026년 최저시급 10,320원 × 4시간)
@@ -476,7 +481,7 @@ var Life = (function () {
     if (s.prepared[id]) { mood += 1; reasons.push({ key: 'prepared', delta: +1 }); }
     if (eff <= 1) { mood -= 1; reasons.push({ key: 'yawn', delta: -1 }); }
     base.mood = clamp(mood, 0, 4); base.reasons = reasons; base.leaves = false;
-    base.facts = facts(c); base.questions = questions(c);
+    base.facts = facts(c); base.questions = questions(c); base.cap = noteCap(s);
     base.existing = c.existing ? c.existing.covers.slice() : null;
     base.items = Object.keys(PRODUCTS[c.product].items);
     base.kinds = Object.keys(UNLOCK).filter(function (k) { return s.day >= UNLOCK[k]; }).concat(c.evening ? ['group'] : []);
@@ -492,12 +497,12 @@ var Life = (function () {
       persuaded: false, signed: false, outcome: p.leaves ? 'left' : null, done: !!p.leaves };
   }
   function lose(st, outcome) { st.done = true; st.signed = false; st.stage = 'done'; st.outcome = outcome; return { ok: false, done: true, outcome: outcome }; }
-  // 1. 듣기: 고객의 말 중 적어 둘 것을 누른다 (세 줄까지)
+  // 1. 듣기: 고객의 말 중 적어 둘 것을 누른다 (수첩에 들어가는 줄까지: 얇은 수첩 1, 두꺼운 노트 2, 가죽 다이어리 3)
   function note(p, st, fact) {
     if (st.stage !== 'listen' || p.facts.indexOf(fact) < 0) return { ok: false };
     var i = st.notes.indexOf(fact);
     if (i >= 0) { st.notes.splice(i, 1); return { ok: true, noted: false }; }
-    if (st.notes.length >= 3) return { ok: false, full: true };
+    if (st.notes.length >= (p.cap || 3)) return { ok: false, full: true };
     st.notes.push(fact);
     return { ok: true, noted: true };
   }
@@ -749,7 +754,7 @@ var Life = (function () {
   }
 
   // ---------- 휴대폰 쇼핑 ----------
-  function storeShown(s, item) { var it = STORE[item]; if (!it || s.day < it.from) return false; if (it.appt) { var a = appt(s, it.appt); return !!a && a.state === 'set' && a.day > s.day; } return true; } // 약속에 입을 옷은 약속 전날까지만 (다음 날 오니까)
+  function storeShown(s, item) { var it = STORE[item]; if (!it || s.day < it.from) return false; if (item === 'notebook' && s.owned.planner) return false; if (it.appt) { var a = appt(s, it.appt); return !!a && a.state === 'set' && a.day > s.day; } return true; } // 약속에 입을 옷은 약속 전날까지만 (다음 날 오니까)
   function ordered(s, item) { return (s.orders || []).some(function (o) { return o.item === item && !o.got; }); }
   function storeBlock(s, item) {
     if (!storeShown(s, item)) return 'notYet';
@@ -909,13 +914,14 @@ var Life = (function () {
   function buyBlock(s, item, extra) {
     var it = SHOP[item];
     if (!it) return 'unknown';
-    if (it.from && s.day < it.from) return 'notYet';
-    if (it.met && !(person(s, it.met) && person(s, it.met).met)) return 'notYet';
+    if (!onShelf(s, item)) return 'notYet';
     if (it.once && s.owned[item] && !(item === 'autoToy' && s.autoToyLeft <= 0)) return 'owned';
     if (s.wallet - (extra || 0) < price(s, item)) return 'money';
     return null;
   }
-  function onShelf(s, item) { var it = SHOP[item]; return !!it && !(it.from && s.day < it.from) && !(it.met && !(person(s, it.met) && person(s, it.met).met)); }
+  function onShelf(s, item) { var it = SHOP[item]; return !!it && !(it.from && s.day < it.from) && !(it.owe && !received(s, it.owe)); }
+  // 그 사람에게 받은 게 있다: 할머니는 고양이를 봐 주셨거나(부탁) 반찬통을 걸어 두셨다
+  function received(s, who) { var p = person(s, who); return !!p && (p.asked > 0 || (who === 'grandma' && !!s.seen.dish)); }
   function buy(s, item) {
     var why = buyBlock(s, item);
     if (why) return { ok: false, why: why };
@@ -1379,7 +1385,7 @@ var Life = (function () {
     feed: feed, feedBlock: feedBlock, ate: ate, water: giveWater, scoop: scoop, refill: refill, sandLow: sandLow, pet: pet,
     dress: dress, roll: roll, canRoll: canRoll, coffee: drinkCoffee, jobBlock: jobBlock, sideJob: sideJob, JOB: JOB, autoToyOn: autoToyOn, onShelf: onShelf, lunch: eatLunch, search: search,
     act: act, doBlock: doBlock, homeTime: homeTime,
-    leaveHome: leaveHome, plan: plan, consult: consult, note: note, listened: listened, pickProduct: pickProduct, toggle: toggle, covered: covered, premium: premium,
+    leaveHome: leaveHome, plan: plan, consult: consult, note: note, noteCap: noteCap, listened: listened, pickProduct: pickProduct, toggle: toggle, covered: covered, premium: premium,
     submitDesign: submitDesign, apply: apply, persuade: persuade, needsPersuade: needsPersuade, explain: explain, hand: hand, sign: sign, timeout: timeout, finish: finish,
     commission: commission, cancels: cancels, pendingTotal: pendingTotal, billsUp: billsUp, billDue: billDue, bill: bill, payBill: payBill, lateBill: lateBill, canCash: canCash, loanInterest: loanInterest, payday: payday,
     decideGroup: decideGroup, leaveOffice: leaveOffice,

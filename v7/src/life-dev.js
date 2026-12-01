@@ -29,7 +29,8 @@ var Dev = (function () {
   function consult(s, id, st) {
     var p = Life.plan(s, id), c = Life.consult(p), greedy = st.greedy;
     if (c.done) return Life.finish(s, p, c);
-    p.facts.forEach(function (f) { if (f !== 'life') Life.note(p, c, f); });
+    // 수첩에 들어가는 만큼, 미루려는 이유(hook) → 걱정 → 예산 순서로 적는다
+    ['hook', 'worry', 'budget'].forEach(function (f) { if (p.facts.indexOf(f) >= 0) Life.note(p, c, f); });
     Life.listened(p, c);
     if (!p.prepared && !st.prep && (flip++ % 3 === 0)) Life.pickProduct(p, c, p.product === 'home' ? 'dental' : 'home');
     if (c.done) return Life.finish(s, p, c);

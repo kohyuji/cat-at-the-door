@@ -244,10 +244,15 @@ var Work = (function () {
     View.box(c, 40, 270, 560, 96, '#c99b6c', '#5b4636', 3);
     // 기다리다 가신 고객님: 맞은편 자리만 비어 있다 (들을 말도, 적을 노트도 없다)
     if (k.gone) return;
-    // 상담 노트 (왼쪽 위, 가로로 펼친 수첩 v7-props 16번)
-    if (PixelArt.v7propIn(c, 16, 14, 14, 210, 120)) View.text(c, '상담 노트', 26, 28, 10, '#55505a', 'left');
-    else ph(c, 14, 14, 210, 120, '상담 노트', '#e9e4d8');
-    k.st.notes.forEach(function (f, i) { wrap(c, '· ' + factText(k.id, f), 22, 36 + i * 32, 196, 10, '#2f2a33', 13); });
+    // 상담 노트 (왼쪽 위, 가로로 펼친 수첩 v7-props 16번). 꽉 찬 채로 다른 말을 누르면 잠깐 흔들린다
+    var nx = k.fullAt !== undefined && G.t - k.fullAt < .4 ? Math.round(Math.sin(G.t * 60) * 3) : 0;
+    if (PixelArt.v7propIn(c, 16, 14 + nx, 14, 210, 120)) View.text(c, '상담 노트', 26 + nx, 30, 10, '#55505a', 'left');
+    else ph(c, 14 + nx, 14, 210, 120, '상담 노트', '#e9e4d8');
+    // 적을 수 있는 줄 수만큼 네모 칸 (얇은 수첩 한 칸, 두꺼운 노트 두 칸, 가죽 다이어리 세 칸). 적으면 주황색으로 찬다
+    var cap = k.p.cap || 3, red = nx !== 0;
+    for (var si = 0; si < cap; si++) View.box(c, 80 + nx + si * 13, 22, 10, 10, si < k.st.notes.length ? (red ? '#e0574f' : '#ff8a3d') : '#fffaf0', '#5b4636', 1);
+    var ny = 44;
+    k.st.notes.forEach(function (f) { ny += wrap(c, '· ' + factText(k.id, f), 22 + nx, ny, 194, 9, '#2f2a33', 11) + 4; });
     listenRows(c, k).forEach(function (r) {
       var on = k.st.notes.indexOf(r.f) >= 0;
       View.box(c, r.x, r.y, r.w, r.h, on ? '#ffe3b0' : '#fffaf0', '#2f2a33', 2);
@@ -260,7 +265,14 @@ var Work = (function () {
   function hotListen(k) {
     var cvs = document.createElement('canvas').getContext('2d');
     var hot = listenRows(cvs, k).map(function (r) {
-      return { id: 'f-' + r.f, x: r.x, y: r.y, w: r.w, h: r.h, glow: true, tap: function () { var res = Life.note(k.p, k.st, r.f); UI.sfx(res.ok ? 'page' : 'bad'); return null; } };
+      return { id: 'f-' + r.f, x: r.x, y: r.y, w: r.w, h: r.h, glow: true, tap: function () {
+        var res = Life.note(k.p, k.st, r.f), s = S(); UI.sfx(res.ok ? 'page' : 'bad');
+        if (!res.full) return null;
+        k.fullAt = G.t; // 꽉 찬 수첩이 흔들린다
+        if (s.seen.noteFull) return null;
+        s.seen.noteFull = true;
+        return say(Story.TUTORIAL.noteFull(k.p.cap));
+      } };
     });
     if (k.shown >= k.p.facts.length) hot.push({ id: 'listened', x: 540, y: 226, w: 84, h: 34, pulse: true, tap: function () { k.next = true; return null; } });
     return hot;
@@ -470,7 +482,7 @@ var Work = (function () {
             return say([me(Story.CAUSE[r.key === 'sneeze' && !s.seen.furLost ? 'sneezeFirst' : r.key])]);
           });
         }, Promise.resolve());
-      }).then(function () { return p.tutorial && !s.seen.tutListen ? (s.seen.tutListen = true, say(Story.TUTORIAL.listen)) : null; })
+      }).then(function () { return p.tutorial && !s.seen.tutListen ? (s.seen.tutListen = true, say(Story.TUTORIAL.listen(p.cap))) : null; })
         .then(listen).then(design).then(applyStep).then(explainStep).then(done);
     });
     // 1. 듣기: 고객님이 한 줄씩 말하고, 적어 둘 말을 누른다
@@ -1044,6 +1056,8 @@ var Work = (function () {
       var told = null;
       if (told) return say(told);
       if (!opts.pro && s && Life.onShelf(s, 'robot') && !s.seen.newStock) { s.seen.newStock = true; return say([me('새 물건이 들어왔네. 로봇청소기랑 자동 장난감?'), me('편하긴 하겠지만, 내가 직접 하는 것만은 못하겠지.')]); }
+      // 할머니께 받은 게 생긴 뒤 처음 온 날: 진열대의 딸기가 눈에 들어온다
+      if (!opts.pro && s && Life.onShelf(s, 'fruit') && !s.seen.fruitSeen) { s.seen.fruitSeen = true; return say([me('딸기가 나와 있네.'), me('할머니께 받기만 했는데, 이거라도 갖다 드릴까.')]); }
       if (jobOpen() && !s.seen.jobPoster) { s.seen.jobPoster = true; return say([me('저게 사장님이 말한 알바 공고구나.')]); }
       if (night && !s.seen.nightShop) { s.seen.nightShop = true; return say([{ who: 'owner', text: '어서 와요. 11시 넘어서는 심야 할증이라 좀 비싸요.' }]); }
       return null;
