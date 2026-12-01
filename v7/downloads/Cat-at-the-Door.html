@@ -767,7 +767,8 @@ var Life = (function () {
     { id: 'loan', notice: 15, due: 18, amount: 120000, auto: true, lateFee: 300 }
   ];
 
-  // 고객. 평일마다 한 분 (첫날만 두 분). 대사는 Story.TALK에 있다.
+  // 고객. 평일마다 한 분, 어떤 날은 오전과 오후에 두 분. 대사는 Story.TALK에 있다.
+  // 조회에 늦으면 그날 첫 고객(오전)이 기다리다 가 버린다. 그래서 이야기가 이어지는 고객(4/16 성훈 씨)은 오후 두 번째 자리에 둔다.
   // needs: 꼭 넣어야 하는 보장, budget: 한 달에 낼 수 있는 보험료
   // mark: sneeze(털 알레르기) cat(고양이를 키움) clock(시간이 없음) doubt(꼼꼼히 따짐)
   // ask: disclose(알릴 사실이 있음) refuse(알리면 가입이 어려움) switch(이미 든 보험이 있음) delay(나중에 들겠다고 함)
@@ -776,7 +777,8 @@ var Life = (function () {
     c16: { day: 1, product: 'home', budget: 15000, needs: ['liab'], mark: 'none' },
     c2: { day: 2, product: 'travel', budget: 40000, needs: ['med'], mark: 'none' },
     c3: { day: 3, product: 'car', budget: 15000, needs: ['settle'], mark: 'none' },
-    c10: { day: 4, product: 'pet', budget: 35000, needs: ['surgery'], mark: 'cat' },
+    c5: { day: 4, product: 'dental', budget: 20000, needs: ['fill'], mark: 'none' },
+    c10: { day: 4, product: 'pet', budget: 35000, needs: ['surgery'], mark: 'cat' }, // 성훈 씨. 늦은 아침에도 만나도록 오후에 온다
     c7: { day: 5, product: 'home', budget: 15000, needs: ['fire', 'liab'], mark: 'cat' },
     c8: { day: 8, product: 'travel', budget: 20000, needs: ['med'], mark: 'clock' },
     c9: { day: 9, product: 'car', budget: 20000, needs: ['settle', 'fine'], mark: 'doubt' },
@@ -2260,7 +2262,7 @@ var Story = (function () {
       lines.push({ who: 'lead', text: '설계사는 고객님 이야기를 듣고, 그분께 꼭 맞는 보험을 권해 드리는 사람이에요.', board: true });
       lines.push({ who: 'lead', text: '첫 주는 치아보험과 화재보험부터 해요. 여행자, 운전자, 펫보험은 하나씩 늘려 갈 거예요.', board: true });
       lines.push({ who: 'lead', text: '첫 달 마감은 5월 8일이에요. 저 실적 그래프에서 기준선 ' + Life.GOAL + '건을 넘기면 정착지원금이 나와요.', chart: true });
-      lines.push({ who: 'lead', text: '오늘은 오전, 오후에 한 분씩이고, 내일부터는 하루 한 분이에요. 조회에 늦으면 첫 고객님은 그냥 가세요.' });
+      lines.push({ who: 'lead', text: '오늘은 오전, 오후에 한 분씩이에요. 고객님 수는 날마다 달라요. 조회에 늦으면 오전 고객님을 놓쳐요.' });
       lines.push({ who: 'lead', text: '첫 주는 선배가 옆에 앉아서 같이 봐 줄 거예요.' });
     } else if (Life.day(s).final) {
       lines.push({ who: 'lead', text: '오늘이 첫 달 마감이에요. 상담 끝나고 실적 그래프 앞에서 봐요.' });
@@ -2322,6 +2324,7 @@ var Story = (function () {
     c1: { life: '아버지가 쉰도 안 돼서 틀니를 하셨어요.', worry: '저도 그렇게 될까 봐요. 이가 빠지면 임플란트가 그렇게 비싸다면서요.', budget: '한 달에 3만 원 안쪽이면 좋겠어요.' },
     c16: { life: '독립해서 처음 혼자 살아요. 오래된 빌라 2층이에요.', worry: '친구가 집에서 물이 새서 아래층 천장 수리비를 물어 줬대요. 저도 그럴까 봐요.', budget: '만 원대면 들고 싶어요.' },
     c2: { life: '딸이 프랑스에 살아요. 처음으로 3주 다녀오려고요.', worry: '거기서 아프면 병원비가 많이 나온다던데요.', budget: '한 번 내는 거면 4만 원까지는 괜찮아요.' },
+    c5: { life: '회사를 옮겼더니, 예전 회사에서 들어 주던 치아보험이 없어졌어요.', worry: '이가 아플 때 바로 치과에 갈 수 있게, 때우는 것만이라도 들어 두려고요.', budget: '2만 원 안쪽이면 좋겠어요.' },
     c3: { life: '회사가 멀리 이사 가서, 이제 차로 출퇴근해요.', worry: '자동차보험은 들었는데, 사고로 사람이 다치면 합의금은 따로 들 수 있다고 해서요.', budget: '한 달에 만 원대면 돼요.' },
     c10: { life: '집에서 일해서 고양이랑 하루 종일 같이 있어요. 이제 세 살이에요.', worry: '나이 들면 병원비가 많이 든다고 해서요. 수술이라도 하면 몇백이라던데.', budget: '3만 원대까지는 생각하고 있어요.' },
     c7: { life: '고양이가 전기레인지 위에 자꾸 올라가요. 지난주엔 버튼을 밟아서 불이 켜졌어요.', worry: '집 비운 사이에 불이 날까 봐요. 세탁기 호스도 오래돼서 아래층에 물이 샐까 봐 걱정이고요.', budget: '만 오천 원 안쪽이요.' },
@@ -8003,7 +8006,7 @@ var Work = (function () {
   // 듣기 화면의 말 줄 (위치는 그릴 때마다 다시 잰다)
   function listenRows(c, k) {
     var y = 18, rows = [];
-    k.p.facts.forEach(function (f, i) {
+    (k.p.facts || []).forEach(function (f, i) {
       if (i >= k.shown) return;
       var ls = wrapLines(c, factText(k.id, f), 270, 11), h = 12 + ls.length * 15;
       rows.push({ f: f, x: 340, y: y, w: 290, h: h, lines: ls });
@@ -8021,6 +8024,8 @@ var Work = (function () {
     if (!k.gone) View.seated(c, G, 446 + (k.shake ? Math.sin(t * 40) * 3 : 0), 262, cl.look, 0, 2.5, cl.tint, false);
     View.box(c, 250, 206, 140, 10, '#b98a5f', '#5b4636', 2);
     View.box(c, 40, 270, 560, 96, '#c99b6c', '#5b4636', 3);
+    // 기다리다 가신 고객님: 맞은편 자리만 비어 있다 (들을 말도, 적을 노트도 없다)
+    if (k.gone) return;
     // 상담 노트 (왼쪽 위, 가로로 펼친 수첩 v7-props 16번)
     if (PixelArt.v7propIn(c, 16, 14, 14, 210, 120)) View.text(c, '상담 노트', 26, 28, 10, '#55505a', 'left');
     else ph(c, 14, 14, 210, 120, '상담 노트', '#e9e4d8');
@@ -10637,7 +10642,7 @@ var Vet = (function () {
 </script>
 <script>
 /* 그 사람: 문성훈. 집에서 그림을 그리는 프리랜서이고, 세 살 고양이와 산다.
-   4/16 펫보험 상담 고객으로 처음 만나고, 4/22 동물병원 대기실에서 다시 마주친다(같은 동네에 산다).
+   4/16 오후 펫보험 상담 고객(그날 두 번째 고객이라, 조회에 늦어도 만난다)으로 처음 만나고, 4/22 동물병원 대기실에서 다시 마주친다(같은 동네에 산다).
    그다음은 약속이다. 4/26(일) 공원, 5/2(토) 영화와 카페, 5/5(화, 어린이날) 고양이를 보러 우리 집에.
    약속은 시간도 돈도 들고, 그동안 고양이는 집에 혼자 있다. 이 줄기를 따라가지 않아도 좋은 엔딩에 갈 수 있다.
    값은 Life(oneMeet, addAppt, dateOut), 대사는 Story.ONE, 여기서는 장면과 손짓. */
@@ -10655,7 +10660,8 @@ var One = (function () {
   // ---------- 4/16 상담이 끝나고 ----------
   // 고객님이 휴대폰 화면의 고양이를 보여 준다. 우리 고양이 사진이 있으면, 나도 보여 줄지 대답으로 고른다.
   function consultEnd(id, res) {
-    var s = S(); if (id !== 'c10' || done(s, 'client')) return Promise.resolve();
+    // 상담이 없었으면(기다리다 가셨으면) 만난 것이 아니다
+    var s = S(); if (id !== 'c10' || done(s, 'client') || !res || res.outcome === 'left') return Promise.resolve();
     Life.oneMeet(s, 'client');
     var pick = null, me = { x: 470 }, one = { x: 380, dir: 1 }, phone = { x: 430, y: 226, w: 22, h: 30 };
     var can = (s.photos || []).length > 0;
@@ -12490,8 +12496,8 @@ var Dev = (function () {
     var ids = Life.clientsOn(s.day, s), pm = st.vet === 'pm' && s.day === Life.VET.day && Life.vetDue(s);
     if (pm) { Life.postpone(s, ids[1]); ids = ids.slice(0, 1); }
     ids.forEach(function (id) {
-      consult(s, id, st);
-      if (id === 'c10') { Life.oneMeet(s, 'client'); if (st.people && s.photos.length) Life.oneMeet(s, 'show'); }
+      var r = consult(s, id, st);
+      if (id === 'c10' && r.outcome !== 'left') { Life.oneMeet(s, 'client'); if (st.people && s.photos.length) Life.oneMeet(s, 'show'); }
     });
     // 5/8: 상담이 끝나면 지점에서 실적 마감 (집에 들어오는 길은 엔딩의 비 오는 귀갓길이다)
     if (Life.day(s).final) { Life.leaveOffice(s); return; }

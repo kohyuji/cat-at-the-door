@@ -114,7 +114,8 @@ var Life = (function () {
     { id: 'loan', notice: 15, due: 18, amount: 120000, auto: true, lateFee: 300 }
   ];
 
-  // 고객. 평일마다 한 분 (첫날만 두 분). 대사는 Story.TALK에 있다.
+  // 고객. 평일마다 한 분, 어떤 날은 오전과 오후에 두 분. 대사는 Story.TALK에 있다.
+  // 조회에 늦으면 그날 첫 고객(오전)이 기다리다 가 버린다. 그래서 이야기가 이어지는 고객(4/16 성훈 씨)은 오후 두 번째 자리에 둔다.
   // needs: 꼭 넣어야 하는 보장, budget: 한 달에 낼 수 있는 보험료
   // mark: sneeze(털 알레르기) cat(고양이를 키움) clock(시간이 없음) doubt(꼼꼼히 따짐)
   // ask: disclose(알릴 사실이 있음) refuse(알리면 가입이 어려움) switch(이미 든 보험이 있음) delay(나중에 들겠다고 함)
@@ -123,7 +124,8 @@ var Life = (function () {
     c16: { day: 1, product: 'home', budget: 15000, needs: ['liab'], mark: 'none' },
     c2: { day: 2, product: 'travel', budget: 40000, needs: ['med'], mark: 'none' },
     c3: { day: 3, product: 'car', budget: 15000, needs: ['settle'], mark: 'none' },
-    c10: { day: 4, product: 'pet', budget: 35000, needs: ['surgery'], mark: 'cat' },
+    c5: { day: 4, product: 'dental', budget: 20000, needs: ['fill'], mark: 'none' },
+    c10: { day: 4, product: 'pet', budget: 35000, needs: ['surgery'], mark: 'cat' }, // 성훈 씨. 늦은 아침에도 만나도록 오후에 온다
     c7: { day: 5, product: 'home', budget: 15000, needs: ['fire', 'liab'], mark: 'cat' },
     c8: { day: 8, product: 'travel', budget: 20000, needs: ['med'], mark: 'clock' },
     c9: { day: 9, product: 'car', budget: 20000, needs: ['settle', 'fine'], mark: 'doubt' },

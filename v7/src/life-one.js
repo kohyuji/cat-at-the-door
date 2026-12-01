@@ -1,5 +1,5 @@
 /* 그 사람: 문성훈. 집에서 그림을 그리는 프리랜서이고, 세 살 고양이와 산다.
-   4/16 펫보험 상담 고객으로 처음 만나고, 4/22 동물병원 대기실에서 다시 마주친다(같은 동네에 산다).
+   4/16 오후 펫보험 상담 고객(그날 두 번째 고객이라, 조회에 늦어도 만난다)으로 처음 만나고, 4/22 동물병원 대기실에서 다시 마주친다(같은 동네에 산다).
    그다음은 약속이다. 4/26(일) 공원, 5/2(토) 영화와 카페, 5/5(화, 어린이날) 고양이를 보러 우리 집에.
    약속은 시간도 돈도 들고, 그동안 고양이는 집에 혼자 있다. 이 줄기를 따라가지 않아도 좋은 엔딩에 갈 수 있다.
    값은 Life(oneMeet, addAppt, dateOut), 대사는 Story.ONE, 여기서는 장면과 손짓. */
@@ -17,7 +17,8 @@ var One = (function () {
   // ---------- 4/16 상담이 끝나고 ----------
   // 고객님이 휴대폰 화면의 고양이를 보여 준다. 우리 고양이 사진이 있으면, 나도 보여 줄지 대답으로 고른다.
   function consultEnd(id, res) {
-    var s = S(); if (id !== 'c10' || done(s, 'client')) return Promise.resolve();
+    // 상담이 없었으면(기다리다 가셨으면) 만난 것이 아니다
+    var s = S(); if (id !== 'c10' || done(s, 'client') || !res || res.outcome === 'left') return Promise.resolve();
     Life.oneMeet(s, 'client');
     var pick = null, me = { x: 470 }, one = { x: 380, dir: 1 }, phone = { x: 430, y: 226, w: 22, h: 30 };
     var can = (s.photos || []).length > 0;
