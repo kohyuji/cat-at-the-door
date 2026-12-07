@@ -4,42 +4,46 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cat at the Door · 음악 미리듣기</title>
-  <link rel="stylesheet" href="preview.css?v=9c72753f00e4">
-  <script src="music-data.js?v=97eb3f7a138f" defer></script>
-  <script src="preview.js?v=60ab8b30ed22" defer></script>
+  <link rel="stylesheet" href="preview.css?v=3453c9997169">
+  <script src="music-data.js?v=2a21dd8f07fe" defer></script>
+  <script src="preview.js?v=a5bbe016b034" defer></script>
 </head>
 <body>
   <header class="topbar"><a class="brand" href="#top"><span class="brand-icon" aria-hidden="true">♫</span><span>Cat at the Door</span></a><span class="review-badge">v8 · 음악 모음</span></header>
   <main id="top">
     <section class="intro">
-      <div><p class="eyebrow">v8 최종 음악</p><h1>음악 미리듣기</h1><p class="intro-copy">장소를 눌러 바로 들어보세요.<br>집은 하루에 한 곡으로, 짧은 이동은 흐르던 곡 그대로.</p></div>
-      <aside class="intro-note"><span>이번 시안</span><strong>9곡 <small>+ 짧은 효과음 4개</small></strong><p>일상 8곡 · 프롤로그 1곡<br>장소마다 다른 선율과 반주</p><a href="../">v8 게임으로 돌아가기 ↗</a></aside>
+      <div><p class="eyebrow">v8 최종 음악</p><h1>음악 미리듣기</h1><p class="intro-copy">장소를 눌러 바로 들어보세요.<br>아침과 저녁은 다르게, 지하철은 주행음만.</p></div>
+      <aside class="intro-note"><span>수록 음악</span><strong>10곡 <small>+ 짧은 효과음 4개</small></strong><p>장소·시간대 음악 9곡 · 프롤로그 1곡<br>장소마다 다른 선율과 반주</p><a href="../">v8 게임으로 돌아가기 ↗</a></aside>
     </section>
-    <div class="toolbar"><div class="filters" role="group" aria-label="음악 종류"><button type="button" class="selected" data-filter="all" aria-pressed="true">전체 <span>9</span></button><button type="button" data-filter="daily" aria-pressed="false">일상</button><button type="button" data-filter="social" aria-pressed="false">약속</button></div><label class="queue-label"><input id="queue" type="checkbox"> 목록 이어듣기</label></div>
+    <div class="toolbar"><div class="filters" role="group" aria-label="음악 종류"><button type="button" class="selected" data-filter="all" aria-pressed="true">전체 <span>10</span></button><button type="button" data-filter="daily" aria-pressed="false">일상</button><button type="button" data-filter="social" aria-pressed="false">약속</button></div><label class="queue-label"><input id="queue" type="checkbox"> 목록 이어듣기</label></div>
     <section id="tracks" class="tracks" aria-label="장소별 음악"></section>
     <section class="extras">
       <div class="section-heading"><div><p class="eyebrow">음악을 바꾸지 않고 겹치는 소리</p><h2>짧은 효과음과 비 소리</h2></div><label class="rain-toggle"><input id="rain-toggle" type="checkbox"><span aria-hidden="true">☂</span> 비 소리 겹치기</label></div>
       <p class="section-copy">효과음을 눌러도 현재 음악은 같은 위치에서 계속 흐릅니다. 비 소리는 음악 재생 중에 들립니다.</p>
       <div id="effects" class="effects"></div>
+      <div class="transport-preview"><div><h3>지하철 주행음</h3><p>음악 없이 재생됩니다. 누르면 현재 음악이 멈춥니다.</p></div><audio id="train-preview" controls preload="metadata" loop aria-label="지하철 주행음 미리듣기"></audio></div>
     </section>
     <section class="continuity">
       <div class="section-heading"><div><p class="eyebrow">장면마다 새로 시작하지 않도록</p><h2>재생 구간</h2></div><span class="plan-badge">v8에 적용된 재생 구성</span></div>
       <div class="table-wrap"><table><thead><tr><th>장면 묶음</th><th>음악 흐름</th></tr></thead><tbody>
-        <tr><td>겨울 프롤로그 전체</td><td>쓸쓸한 프롤로그 전용곡 · 봄 본편 시작 때 집 음악으로 전환</td></tr>
-        <tr><td>집의 낮·저녁·밤 / 거실·침실 / 집 방문</td><td>‘집’ 한 곡 · 방이나 시간대가 바뀌어도 이어서</td></tr>
-        <tr><td>휴대폰 / 지하철 / 짧게 지나는 로비·지도</td><td>앞에서 흐르던 곡의 재생 위치 유지</td></tr>
+        <tr><td>겨울 프롤로그 전체</td><td>프롤로그 전용곡 · 종료 후 시간대에 맞는 집 음악으로 전환</td></tr>
+        <tr><td>첫 출근 준비 / 집의 아침·낮</td><td>기존 ‘집’ 곡 · 거실과 침실 사이에서는 이어서</td></tr>
+        <tr><td>퇴근 후 저녁 / 잠자리</td><td>새 저녁 곡 · 밤에도 같은 곡을 이어서</td></tr>
+        <tr><td>지하철</td><td>배경음악 없이 주행 효과음만</td></tr>
+        <tr><td>동네 지도</td><td>기존 ‘동네 한 바퀴’ 재생</td></tr>
+        <tr><td>휴대폰 / 복도 / 짧게 지나는 거리</td><td>앞에서 흐르던 곡의 재생 위치 유지</td></tr>
         <tr><td>사무실 / 상담 / 결과 대화</td><td>‘회사와 상담’ 한 곡으로 업무 구간 전체 유지</td></tr>
         <tr><td>공원 / 슈퍼 / 동물병원</td><td>‘동네 한 바퀴’로 동네 구간 통합</td></tr>
         <tr><td>영화관 로비 / 카페</td><td>‘영화관과 카페’ 한 곡으로 데이트 구간 유지</td></tr>
         <tr><td>회식 / 노래방 / 결혼식</td><td>실제로 머무는 약속 장소가 바뀔 때만 전환</td></tr>
         <tr><td>비 / 천둥 / 마지막 비 오는 귀갓길</td><td>현재 음악 유지 · 환경음만 겹치기</td></tr>
-        <tr><td>엔딩</td><td>귀가와 좋은 엔딩은 집 곡 연결 · 나쁜 엔딩은 현재 곡을 낮추며 마무리</td></tr>
+        <tr><td>엔딩</td><td>좋은 엔딩은 집 곡 연결 · 나쁜 엔딩은 현재 곡을 낮추며 마무리</td></tr>
       </tbody></table></div>
     </section>
-    <footer><p>Cat at the Door v8에 적용된 음악입니다. 일상 8곡과 프롤로그 전용곡을 들으실 수 있습니다.</p><p><a href="../">게임 플레이</a> · <a href="../assets/music/CREDITS.md">음악 출처</a></p></footer>
+    <footer><p>Cat at the Door v8에 적용된 음악입니다. 아침·저녁 음악과 프롤로그 전용곡, 지하철 주행음을 모두 들으실 수 있습니다.</p><p><a href="../">게임 플레이</a> · <a href="../assets/music/CREDITS.md">음악 출처</a></p></footer>
   </main>
   <section class="player" aria-label="음악 플레이어">
-    <div class="player-wrap"><div class="now-playing"><img id="now-image" src="assets/cover/home.webp" alt=""><div><span id="play-status">선택한 곡</span><strong id="now-title">집</strong><span id="now-scene">낮·저녁·밤을 한 곡으로</span></div></div><div class="transport"><button id="previous" type="button" aria-label="이전 곡">‹</button><audio id="main-audio" controls preload="metadata" loop aria-label="선택한 음악"></audio><button id="next" type="button" aria-label="다음 곡">›</button></div><label class="repeat-label"><input id="repeat" type="checkbox" checked> 한 곡 반복</label></div>
+    <div class="player-wrap"><div class="now-playing"><img id="now-image" src="assets/cover/home.webp" alt=""><div><span id="play-status">선택한 곡</span><strong id="now-title">집 · 아침과 낮</strong><span id="now-scene">첫 출근 준비부터</span></div></div><div class="transport"><button id="previous" type="button" aria-label="이전 곡">‹</button><audio id="main-audio" controls preload="metadata" loop aria-label="선택한 음악"></audio><button id="next" type="button" aria-label="다음 곡">›</button></div><label class="repeat-label"><input id="repeat" type="checkbox" checked> 한 곡 반복</label></div>
   </section>
   <audio id="rain-audio" preload="none" loop aria-label="비 환경음"></audio><audio id="effect-audio" preload="none" aria-label="짧은 효과음"></audio>
   <div id="announcement" class="sr-only" aria-live="polite"></div>

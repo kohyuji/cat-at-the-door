@@ -71,6 +71,16 @@
       "id": "prologue",
       "file": "assets/music/prologue.ogg",
       "sha256": "b9256205b97f3d4d2dd7953d210f45aca4cda9a59e13df72d9457c4873bf44d4"
+    },
+    {
+      "id": "evening",
+      "file": "assets/music/evening.ogg",
+      "sha256": "fa3a12fb49212b7c32c5de0fb959690af1c024787fb6c7c5881bc7ea6497da80"
+    },
+    {
+      "id": "train-ambient",
+      "file": "assets/music/train-ambient.ogg",
+      "sha256": "502411c5e749067387522ed7fc75705b2f6a10ddf4cb2e775b136f994738abc6"
     }
   ],
   "groups": {
@@ -78,11 +88,12 @@
     "living": "home",
     "home": "home",
     "morning": "home",
-    "evening": "home",
+    "evening": "evening",
     "weekend": "home",
-    "night": "home",
-    "pov": "home",
+    "night": "evening",
+    "pov": "evening",
     "visit": "home",
+    "map": "map",
     "office": "office",
     "consult": "office",
     "shop": "map",
@@ -97,6 +108,8 @@
     "title": "title"
   },
   "transitionSeconds": 2.5,
-  "transitPolicy": "keep-current",
-  "prologueCorrection": "2026-12-08 · 겨울 도입부 전용곡 추가. 기존 일상 8곡·효과음·환경음은 변경 없음."
+  "transitPolicy": "train: ambience only; map: neighborhood music; corridor/street: keep current",
+  "prologueCorrection": "2026-12-08 · 겨울 도입부 전용곡 추가. 기존 일상 8곡·효과음·환경음은 변경 없음.",
+  "timePolicy": "prologue first; morning/day: home; evening/night and weekend after 18:00: evening",
+  "eveningCorrection": "2026-12-08 · 저녁 전용곡과 지하철 주행음 추가. 기존 14개 음원은 그대로 보존."
 }

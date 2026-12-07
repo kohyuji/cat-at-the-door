@@ -2,15 +2,73 @@
   "tracks": [
     {
       "id": "home",
-      "title": "집",
+      "title": "집 · 아침과 낮",
       "cover": "home",
       "duration": 40,
       "src": "../assets/music/home.ogg",
       "loop": true,
-      "note": "낮·저녁·밤, 방과 휴대폰에서도 같은 곡 유지",
+      "note": "첫 출근 준비부터 · 아침과 낮에 쓰는 기존 집 곡",
       "origin": "직접 제작 · 4차",
       "defaultVolume": 0.8,
       "instruments": "오르골 · 피치카토·베이스"
+    },
+    {
+      "id": "evening",
+      "title": "집 · 저녁과 밤",
+      "cover": "home",
+      "bpm": 88,
+      "meter": 4,
+      "duration": 43.636,
+      "src": "../assets/music/evening.ogg",
+      "loop": true,
+      "origin": "v8 저녁 전용곡",
+      "note": "퇴근 후 저녁부터 잠자리까지 · 아침 곡과 구분",
+      "defaultVolume": 0.8,
+      "instruments": "첼레스타 · 피치카토 · 어쿠스틱 베이스",
+      "leadPitchClasses": [
+        0,
+        2,
+        4,
+        5,
+        7,
+        9,
+        10
+      ],
+      "leadNoteCount": 49,
+      "layers": 3,
+      "reverb": false,
+      "lufs": -17.96,
+      "true_peak_dbfs": -5.33,
+      "clippedSourceSamples": 0,
+      "boundary_jump": 0,
+      "melody": [
+        "A4:1 F4:1 C5:1 _:1",
+        "A4:1 G4:1 F4:2",
+        "F4:1 D4:1 F4:1 Bb4:1",
+        "A4:1 G4:1 F4:1 _:1",
+        "C5:1 A4:1 G4:1 F4:1",
+        "A4:2 C5:1 _:1",
+        "G4:1 E4:1 D4:1 E4:1",
+        "F4:2 _:2",
+        "C5:1 A4:1 F4:1 _:1",
+        "G4:.5 A4:.5 G4:1 F4:2",
+        "D4:1 F4:1 Bb4:1 A4:1",
+        "G4:1 F4:2 _:1",
+        "A4:1 C5:1 A4:1 G4:1",
+        "F4:1 A4:1 C5:1 _:1",
+        "G4:1 E4:1 G4:1 E4:1",
+        "F4:2 _:2"
+      ],
+      "chords": [
+        "F2 A3 C4",
+        "F2 A3 C4",
+        "Bb2 D4 F4",
+        "Bb2 D4 F4",
+        "F2 A3 C4",
+        "F2 A3 C4",
+        "C3 E4 G4",
+        "F2 A3 C4"
+      ]
     },
     {
       "id": "office",
@@ -31,7 +89,7 @@
       "duration": 35,
       "src": "../assets/music/map.ogg",
       "loop": true,
-      "note": "거리·공원·슈퍼·동물병원을 한 동네 구간으로",
+      "note": "동네 지도·공원·슈퍼·동물병원에 쓰는 기존 곡",
       "origin": "기존 곡 유지",
       "defaultVolume": 0.63
     },
@@ -163,5 +221,10 @@
     "src": "../assets/music/rain-ambient.ogg",
     "loop": true,
     "defaultVolume": 0.4
+  },
+  "transport": {
+    "src": "../assets/music/train-ambient.ogg",
+    "duration": 12,
+    "loop": true
   }
 }

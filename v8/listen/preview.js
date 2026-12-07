@@ -4,6 +4,7 @@ const tracks=data.tracks;
 const audio=document.querySelector('#main-audio');
 const rain=document.querySelector('#rain-audio');
 const effect=document.querySelector('#effect-audio');
+const train=document.querySelector('#train-preview');
 const queue=document.querySelector('#queue');
 const repeat=document.querySelector('#repeat');
 const announce=document.querySelector('#announcement');
@@ -17,6 +18,9 @@ document.querySelector('#effects').innerHTML=data.stings.map((s,i)=>`<button cla
 rain.src=data.ambient.src;
 rain.volume=data.ambient.defaultVolume;
 effect.volume=.7;
+train.src=data.transport.src;
+train.volume=.55;
+train.addEventListener('play',()=>{audio.pause();rain.pause();effect.pause();announce.textContent='지하철 주행음 재생';});
 
 function update(){
  const t=tracks[state.index];
@@ -63,7 +67,7 @@ document.querySelector('#next').addEventListener('click',()=>step(1));
 document.querySelector('#rain-toggle').addEventListener('change',syncRain);
 repeat.addEventListener('change',()=>{if(repeat.checked)queue.checked=false;audio.loop=repeat.checked;});
 queue.addEventListener('change',()=>{if(queue.checked)repeat.checked=false;audio.loop=repeat.checked;});
-audio.addEventListener('play',()=>{update();syncRain();});
+audio.addEventListener('play',()=>{train.pause();update();syncRain();});
 audio.addEventListener('pause',()=>{update();syncRain();});
 audio.addEventListener('ended',()=>{if(queue.checked)step(1);else{update();syncRain();}});
 effect.addEventListener('ended',()=>document.querySelectorAll('.effect').forEach(b=>b.classList.remove('playing')));
