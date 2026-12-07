@@ -31,6 +31,12 @@ function buildWeb(){
  html=html.replace('<script src="src/life-state.js',`<script>window.__LIFE_MUSIC=${JSON.stringify(audio)};</script><script src="src/life-state.js`);
  html=html.replace('<script src="src/life-state.js',`<script>window.__LIFE_ASSETS=${JSON.stringify(versioned)};</script><script src="src/life-state.js`);
  io.write(index,html);
+ const listenIndex=path.join(output,'listen/index.html');
+ const listenHtml=fs.readFileSync(listenIndex,'utf8').replace(/(src|href)="((?:music-data|preview)\.(?:js|css))"/g,(_,attribute,file)=>{
+  const hash=crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'listen',file))).digest('hex').slice(0,12);
+  return attribute+'="'+file+'?v='+hash+'"';
+ });
+ io.write(listenIndex,listenHtml);
  const allowed=new Set([...files,'downloads/Cat-at-the-Door.html']);
  function removeOldFiles(dir){
   for(const entry of fs.readdirSync(dir,{withFileTypes:true})){

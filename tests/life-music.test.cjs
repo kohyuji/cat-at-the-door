@@ -2,10 +2,10 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const Music=require('../src/life-music.js');
 const root=path.resolve(__dirname,'..');
-test('승인된 13개 OGG의 해시와 웹·오프라인 자산 키가 일치한다',()=>{
+test('일상 음원과 프롤로그 전용곡의 해시가 웹·오프라인 자산 키와 일치한다',()=>{
  const {availableAudio}=require('../tools/music-assets.cjs');
  const files=availableAudio(),manifest=require('../assets/music/manifest.json');
- assert.equal(Object.keys(files).length,13);assert.equal(manifest.audio.length,13);
+ assert.equal(Object.keys(files).length,14);assert.equal(manifest.audio.length,14);
  for(const {id,file,sha256} of manifest.audio){
   assert.equal(files[id],file);
   const bytes=fs.readFileSync(path.join(root,file));assert.equal(bytes.subarray(0,4).toString(),'OggS');
@@ -15,6 +15,13 @@ test('승인된 13개 OGG의 해시와 웹·오프라인 자산 키가 일치한
  assert.equal(Music.resolve('cinema'),Music.resolve('cafe'));
  assert.notEqual(Music.resolve('hoesik'),Music.resolve('karaoke'));
  assert.equal(Music.resolve('hall'),'wedding');
+});
+test('프롤로그는 장소보다 우선하며 검은 화면·방·가게·귀가까지 같은 곡이다',()=>{
+ const ctx={document:{getElementById:()=>({hidden:true,className:''}),addEventListener(){}},G:{place:'title',pro:{active:true}},Home:{H:{pro:false}}};
+ vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,'src/life-music.js'),'utf8'),ctx);
+ for(const place of ['title','bedroom','street','shop','living','train']){ctx.G.place=place;assert.equal(ctx.Music.pick(),'prologue',place);}
+ ctx.G.pro.active=false;ctx.Home.H.pro=false;ctx.G.place='living';assert.equal(ctx.Music.pick(),'home');
+ ctx.Home.H.pro=true;assert.equal(ctx.Music.pick(),'prologue');
 });
 test('집·상담·짧은 이동·날씨·징글·음소거가 현재 곡을 되감지 않는다',async()=>{
  let clock=0,muted=false,tick;

@@ -10,6 +10,6 @@ function availableAudio(){
 }
 function listenFiles(){
  return ['listen/index.html','listen/preview.css','listen/preview.js','listen/music-data.js','listen/music.json',
-  ...['home','office','map','cafe','hoesik','karaoke','wedding'].map(k=>'listen/assets/cover/'+k+'.webp')];
+  ...['home','office','map','cafe','hoesik','karaoke','wedding','rain'].map(k=>'listen/assets/cover/'+k+'.webp')];
 }
 module.exports={availableAudio,listenFiles};

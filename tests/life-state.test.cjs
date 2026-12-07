@@ -645,9 +645,9 @@ test('옛 저장에는 새 상태가 없어도 불러온다', () => {
   assert.deepEqual(r.photos, []); assert.equal(r.myMeal, null);
 });
 
-test('배경음악: 승인된 여덟 파일을 사용하고 짧은 경유에서는 유지한다', () => {
+test('배경음악: 일상 여덟 곡과 프롤로그 전용곡을 사용하고 짧은 경유에서는 유지한다', () => {
   const Music = require('../src/life-music.js');
-  assert.equal(Object.keys(Music.TRACKS).length,8);
+  assert.equal(Object.keys(Music.TRACKS).length,9);
   for (const k of ['bedroom','living','night','morning','visit']) assert.equal(Music.resolve(k),'home');
   assert.equal(Music.resolve('consult'),'office');
   for (const k of ['train','map','corridor','street']) assert.equal(Music.resolve(k),null);

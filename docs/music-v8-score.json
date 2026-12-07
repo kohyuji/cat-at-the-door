@@ -257,6 +257,65 @@
         "D3 F#4 A4"
       ],
       "instruments": "첼레스타 · 피치카토·베이스"
+    },
+    {
+      "id": "prologue",
+      "title": "프롤로그",
+      "cover": "rain",
+      "bpm": 72,
+      "meter": 4,
+      "duration": 53.333,
+      "src": "assets/music/prologue.ogg",
+      "loop": true,
+      "origin": "v8 프롤로그 전용곡",
+      "note": "불합격 문자와 겨울밤부터 본편이 시작되기 전까지",
+      "defaultVolume": 0.8,
+      "instruments": "피아노 · 피치카토 · 어쿠스틱 베이스",
+      "leadPitchClasses": [
+        0,
+        2,
+        4,
+        5,
+        7,
+        9,
+        11
+      ],
+      "leadNoteCount": 45,
+      "layers": 3,
+      "reverb": false,
+      "lufs": -17.96,
+      "true_peak_dbfs": -4.06,
+      "clippedSourceSamples": 0,
+      "boundary_jump": 0,
+      "melody": [
+        "C5:1 B4:1 A4:2",
+        "E4:2 _:1 A4:1",
+        "F4:1 A4:1 C5:1 B4:1",
+        "A4:2 G4:1 E4:1",
+        "F4:1 E4:1 D4:2",
+        "A4:1 G4:1 F4:1 _:1",
+        "E4:2 G4:1 B4:1",
+        "A4:2 _:2",
+        "A4:1 C5:1 B4:1 A4:1",
+        "E4:2 G4:1 _:1",
+        "A4:1 C5:1 D5:1 C5:1",
+        "B4:1 A4:2 _:1",
+        "A4:1 F4:1 E4:1 D4:1",
+        "F4:2 A4:1 _:1",
+        "G4:1 E4:1 B4:1 G4:1",
+        "A4:2 _:2"
+      ],
+      "chords": [
+        "A2 C4 E4",
+        "A2 C4 E4",
+        "F2 C4 F4",
+        "F2 C4 F4",
+        "D3 F4 A4",
+        "D3 F4 A4",
+        "E3 G4 B4",
+        "A2 C4 E4"
+      ],
+      "key": "A minor"
     }
   ],
   "routes": {
@@ -264,7 +323,7 @@
       "track": "title"
     },
     "rain": {
-      "track": "home",
+      "track": "prologue",
       "overlay": "rain-ambient"
     },
     "morning": {
@@ -360,5 +419,8 @@
     "SunoGeneration": 0,
     "SunoDownloads": 0,
     "pianoSample": "GeneralUser GS · S. Christian Collins. 모든 새 배경음의 음색에 사용; reverb/chorus off."
+  },
+  "phasePolicy": {
+    "prologue": "G.pro.active 동안 장소와 관계없이 prologue, 프롤로그 종료 뒤 home"
   }
 }

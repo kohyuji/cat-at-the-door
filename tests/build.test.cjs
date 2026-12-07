@@ -12,7 +12,7 @@ test('웹과 오프라인 HTML에 실제 이미지·Neo둥근모·라이선스�
  const audio=require('../tools/music-assets.cjs').availableAudio();
  const webMusic=JSON.parse(html.match(/window.__LIFE_MUSIC=(.*?);<\/script>/)[1]);
  const offlineMusic=JSON.parse(single.match(/window.__LIFE_MUSIC=(.*?);<\/script>/)[1]);
- assert.equal(Object.keys(webMusic).length,13);assert.equal(Object.keys(offlineMusic).length,13);
+ assert.equal(Object.keys(webMusic).length,14);assert.equal(Object.keys(offlineMusic).length,14);
  for(const [key,file] of Object.entries(audio)){
   assert(fs.readFileSync(path.join(root,file)).equals(fs.readFileSync(path.join(__dirname,'..',file))));
   assert.match(webMusic[key],/\.ogg\?v=[a-f0-9]{12}$/);assert.match(offlineMusic[key],/^data:audio\/ogg;base64,/);

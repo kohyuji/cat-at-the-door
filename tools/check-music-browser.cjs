@@ -25,6 +25,18 @@ const remoteIndex=process.argv.indexOf('--url'),remote=remoteIndex>=0?process.ar
   await page.goto(base,{waitUntil:'networkidle'});
   await page.locator('#playerName').click();
   await page.waitForFunction(()=>Music.snapshot().track==='title'&&Music.snapshot().position>.15);
+  await page.locator('#playerName').fill('검토');
+  await page.locator('#startButton').click();
+  await page.waitForFunction(()=>G.pro&&G.pro.active&&Music.current()==='prologue'&&Music.snapshot().position>.15);
+  for(let i=0;i<24;i++){
+   if(await page.evaluate(()=>G.place==='bedroom'))break;
+   await page.keyboard.press('Enter');await page.waitForTimeout(120);
+  }
+  await page.waitForFunction(()=>G.place==='bedroom'&&G.pro.active&&Music.current()==='prologue');
+  await page.screenshot({path:path.join(output,remote?'v8-live-prologue.png':'v8-prologue.png')});
+  await page.goto(base,{waitUntil:'networkidle'});
+  await page.locator('#playerName').click();
+  await page.waitForFunction(()=>Music.current()==='title'&&Music.snapshot().position>.1);
   await page.evaluate(()=>Game.testStart(()=>{G.s=Dev.simulate('검토','보리','balance',1,'morning');G.pro=null;Home.H.pro=false;Home.enter('living',{mode:'morning'});Game.hudAll(true);}));
   await page.waitForFunction(()=>Music.current()==='home'&&Music.snapshot().position>.3);
   const home=await page.evaluate(()=>Music.snapshot());
@@ -53,16 +65,18 @@ const remoteIndex=process.argv.indexOf('--url'),remote=remoteIndex>=0?process.ar
   await page.screenshot({path:path.join(output,remote?'v8-live-home.png':'v8-home.png')});
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(150);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:path.join(output,remote?'v8-live-mobile.png':'v8-mobile.png')});
-  await page.goto(new URL('listen/',base).href,{waitUntil:'networkidle'});assert.equal(await page.locator('.track').count(),8);
-  for(let i=0;i<8;i++){await page.locator('.track-play').nth(i).click();await page.waitForFunction(()=>!document.querySelector('#main-audio').paused&&document.querySelector('#main-audio').currentTime>.1);await page.locator('#main-audio').evaluate(a=>a.pause());}
+  await page.goto(new URL('listen/',base).href,{waitUntil:'networkidle'});assert.equal(await page.locator('.track').count(),9);
+  for(let i=0;i<9;i++){await page.locator('.track-play').nth(i).click();await page.waitForFunction(()=>!document.querySelector('#main-audio').paused&&document.querySelector('#main-audio').currentTime>.1);await page.locator('#main-audio').evaluate(a=>a.pause());}
   if(!remote){
    const offline=await browser.newPage();await offline.goto(pathToFileURL(path.join(root,'dist/downloads/Cat-at-the-Door.html')).href,{waitUntil:'load'});
    await offline.locator('#playerName').click();await offline.waitForFunction(()=>Music.current()==='title'&&Music.snapshot().position>.1);
+   await offline.locator('#playerName').fill('검토');await offline.locator('#startButton').click();
+   await offline.waitForFunction(()=>Music.current()==='prologue'&&Music.snapshot().position>.1);
    assert(await offline.evaluate(()=>Object.values(window.__LIFE_MUSIC).every(x=>x.startsWith('data:audio/ogg;base64,'))));assert.deepEqual(await offline.evaluate(()=>Music.snapshot().errors),[]);
    await offline.close();
   }
   assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
-  const result={base,gameTracks:8,previewTracks:8,effects:4,sameTrackPreserved:true,muteResume:true,rainOverlay:true,crossfadeRetiresOldTracks:true,mobileNoOverflow:true,offlineEmbedded:!remote,errors,missing};
+  const result={base,gameTracks:9,previewTracks:9,effects:4,realPrologueStart:true,rejectionBedroomUsesPrologue:true,sameTrackPreserved:true,muteResume:true,rainOverlay:true,crossfadeRetiresOldTracks:true,mobileNoOverflow:true,offlineEmbedded:!remote,errors,missing};
   fs.writeFileSync(path.join(output,remote?'v8-live-check.json':'v8-browser-check.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
  }finally{await browser.close();if(server)await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
