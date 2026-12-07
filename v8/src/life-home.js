@@ -16,7 +16,7 @@ var Home = (function () {
   };
   var H = {
     room: 'living', mode: 'evening', waiter: null, held: null, pour: 0, toy: null, curtain: 0, curtainDrag: false,
-    door: 0, doorDrag: false, closeUp: null, said: {}, catAct: null, catT: 0, catNext: 0, meowT: 0, pro: false,
+    door: 0, doorDrag: false, closeUp: null, said: {}, catAct: null, catT: 0, catNext: 0, meowT: 0, pro: false, pajamas: false,
     packed: { laptop: false, charger: false }, searching: false, searched: {}, lineQueue: [], clean: null, gone: {}, goneDay: -1, yawnT: 0
   };
   function S() { return G.s; }
@@ -169,7 +169,7 @@ var Home = (function () {
     View.shadow(c, k.x, k.y + 1, 15);
     View.cat(c, G, k.x, k.y, k.dir, G.t, k.walking ? (k.run ? 'run' : 'walk') : k.pose, k.scale);
   }
-  function heroLook() { return H.pro ? 'hoodie' : (S() && S().wearing) || 'hoodie'; }
+  function heroLook() { return H.pajamas ? 'pajamas' : H.pro ? 'hoodie' : (S() && S().wearing) || 'hoodie'; }
   function drawHero(c) {
     var h = G.hero; if (!h.visible) return;
     var cleaning = H.clean && H.clean.kind, pose = cleaning ? H.clean.kind : h.walking ? 'walk' : (h.pose || 'stand');
@@ -180,7 +180,7 @@ var Home = (function () {
     View.person(c, G, h.x, h.y, heroLook(), h.walking && !cleaning ? h.dir : (h.face === undefined ? h.dir : h.face), G.t, pose, h.scale);
     // 정장이나 후드티에 붙은 털
     var fur = H.pro ? (H.proFur ? 2 : 0) : (S() && S().wearing === 'suit' ? S().fur : 0);
-    if (fur > 0 && pose !== 'sit') furOn(c, h.x, h.y - 96 * h.scale / 2.35, fur, 1);
+    if (!H.pajamas && fur > 0 && pose !== 'sit') furOn(c, h.x, h.y - 96 * h.scale / 2.35, fur, 1);
     // 카메라를 연 동안: 고양이 쪽으로 휴대폰을 든다 (그림 자리: 회색 '폰' 상자)
     if (Phone.camOn() && !cam) { var px = h.x + (h.dir >= 0 ? 14 : -30); View.box(c, px, h.y - 112, 16, 22, '#c9c6c0', '#55505a', 2); View.text(c, '폰', px + 8, h.y - 97, 8, '#55505a', 'center'); }
   }
@@ -269,7 +269,7 @@ var Home = (function () {
     View.bg(c, G, 'bedroom');
     View.windowView(c, G, BR.window, sky(), t, H.room === 'bedroom' ? H.curtain : 0, sky() === 'storm');
     var catOnBed = G.cat.visible && G.cat.room === 'bedroom' && H.catAct === 'sleep';
-    View.bed(c, G, !!H.inBed, catOnBed, t, !H.inBed, !!H.awake);
+    View.bed(c, G, !!H.inBed, catOnBed, t, !H.inBed, !!H.awake, H.pajamas || (!H.pro && night));
     // 책상 위 노트북. 읽지 않은 고객 메모가 오면 봉투가 뜬다.
     if (!H.pro && (!H.packing || H.packed.laptop) && s.seen.packed) {
       View.item(c, 'laptop', P.laptop.x, P.laptop.y, .9);
@@ -1046,7 +1046,10 @@ var Home = (function () {
     });
   }
   function hangHoodie() {
-    return heroGo(470).then(function () { H.hoodieHung = true; H.rackOK = false; UI.sfx('page'); resolveWait('hung'); });
+    return heroGo(470).then(function () { return Engine.fade(1, .18); }).then(function () {
+      H.hoodieHung = true; H.pajamas = true; H.rackOK = false; UI.sfx('page');
+      return Engine.fade(0, .18);
+    }).then(function () { resolveWait('hung'); });
   }
   // 4/21: 아침에 보이지 않는 고양이 찾기
   var SPOTS = {

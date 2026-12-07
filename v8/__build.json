@@ -2,8 +2,8 @@
   "publisher": "cat-at-the-door",
   "version": "v8",
   "source_branch": "v8",
-  "source_commit": "8e5c4de8ed5244a7ae0deba81e1cddc6ce76b941",
-  "base_pages_commit": "63df809fdb6dabd837e2d2eae001e55e7dca90e7",
+  "source_commit": "b7be6b1ccd1ee7be771b7c029f4ba706845c7d2f",
+  "base_pages_commit": "07d1e35667c79433cf81fc1cd6caba189e362a04",
   "music_approved": "2026-12-08",
-  "built_at": "2026-12-07T17:50:54.926Z"
+  "built_at": "2026-12-07T18:18:18.896Z"
 }
