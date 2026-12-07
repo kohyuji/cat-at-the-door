@@ -67,7 +67,7 @@ var UI = (function () {
     bell: function () { [1568, 2093, 1568, 2093].forEach(function (f, i) { tone(f, .22, 'triangle', .05, 0, i * .09); }); },
     gloom: function () { tone(196, .5, 'triangle', .05, 0); tone(165, .9, 'triangle', .05, 0, .45); }
   };
-  function sfx(name) { try { if (SFX[name]) SFX[name](); } catch (e) { /* 소리가 안 나도 게임은 계속 */ } }
+  function sfx(name) { try { if (typeof Music !== 'undefined' && Music.effect(name)) return; if (SFX[name]) SFX[name](); } catch (e) { /* 소리가 안 나도 게임은 계속 */ } }
   var SVG_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8c1.5 1.2 1.5 6.8 0 8M19 5c3 2.6 3 11.4 0 14" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   var SVG_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2"/></svg>';
   function drawSound() { var b = $('soundButton'); if (!b) return; b.innerHTML = muted ? SVG_OFF : SVG_ON; b.setAttribute('aria-pressed', muted ? 'false' : 'true'); }

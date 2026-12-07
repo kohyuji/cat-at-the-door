@@ -99,7 +99,7 @@ var Out = (function () {
         await Engine.fade(1, .35);
         var kara = [{ x: 400, y: 342, v: 'lead', dir: -1 }, { x: 480, y: 342, v: 'peer', dir: -1 }];
         if (mateMet) kara.push({ x: 320, y: 342, v: 'mate', dir: 1 });
-        Town.stage({ title: '노래방', place: 'hoesik', img: 'bgKaraoke', heroX: 250, dir: 1, bg: '#cbbbd8', night: .3, boxes: [{ x: 40, y: 70, w: 200, h: 120, label: '노래방 화면', fill: '#9fb2c9', bg: true }], people: kara });
+        Town.stage({ title: '노래방', place: 'karaoke', img: 'bgKaraoke', heroX: 250, dir: 1, bg: '#cbbbd8', night: .3, boxes: [{ x: 40, y: 70, w: 200, h: 120, label: '노래방 화면', fill: '#9fb2c9', bg: true }], people: kara });
         await Engine.fade(0, .35);
         await say(HO().go2(s));
         if (mateMet) await say(HO().go2Mate);

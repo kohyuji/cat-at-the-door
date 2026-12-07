@@ -455,6 +455,7 @@ var Game = (function () {
     for (var i = 0; i < t.cancels.length; i++) {
       var x = t.cancels[i], name = (Story.CLIENT[x.id] || { name: '' }).name;
       await UI.phoneWait({ from: '새솔지점 지점장', time: phoneNow(-25).label, preview: Story.CANCEL[x.why](name).slice(0, 24) + '...', body: Story.CANCEL[x.why](name) }, now.clock);
+      UI.sfx('cancel');
       await say([narr('들어올 계약 수당에서 ' + Life.won(x.amount) + '이 빠졌다. 실적 그래프의 스티커도 하나 떨어진다.')]);
     }
     var notes = t.notes.filter(function (n) { return n.indexOf('bill:') === 0; });
@@ -766,7 +767,7 @@ var Game = (function () {
   async function payStatement(s) {
     var p = s.paid; if (!p) return;
     var body = Story.statement(s, p).map(function (l) { return l.label + '  ' + (l.amount < 0 ? '−' : '') + Life.won(Math.abs(l.amount)); }).join('\n') + '\n\n입금 ' + Life.won(p.net);
-    UI.sfx('coin');
+    UI.sfx('payday');
     await UI.phoneWait({ from: '늘봄손해보험', time: '오후 5:30', preview: '[계약 수당 명세서] 첫 달 실적', body: '[계약 수당 명세서] 첫 달 실적 (4/13~5/8)\n\n' + body }, '5:30');
     if (!p.out.length) return;
     // 미뤄 둔 돈을 갚는다

@@ -1,16 +1,16 @@
-# 🐱 Cat at the Door v7
+# 🐱 Cat at the Door v8
 
 > 위촉 첫 달, 통장에는 38만 원, 집에는 고양이 한 마리. 문 밖에는 아직 모르는 사람들.
 
 <p align="center">
-  <a href="https://kohyuji.github.io/cat-at-the-door/v7/"><b>▶ v7 플레이하기</b></a>
+  <a href="https://kohyuji.github.io/cat-at-the-door/v8/"><b>▶ v8 최종 버전 플레이하기</b></a>
   &nbsp;·&nbsp;
-  <a href="https://kohyuji.github.io/cat-at-the-door/">지금 공개된 판(v6)</a>
+  <a href="https://kohyuji.github.io/cat-at-the-door/v8/listen/">음악 미리듣기</a>
 </p>
 
 인터랙티브 미디어 스토리텔링 수업에서 만든 픽셀아트 웹 게임입니다. 설치 없이 브라우저에서 바로 하고, PC의 크롬이나 엣지에서 마우스로 하는 것을 기준으로 만들었습니다.
 
-v7은 지금 만들고 있는 판입니다. 기획은 [v7 기획서](docs/기획서-v7.md)에 있습니다. 새로 생긴 장소(동네 지도, 빌라 복도, 동물병원, 고깃집, 노래방, 역 ATM, 결혼식장, 공원, 영화관, 카페, 상담 책상)와 새 사람들, 고양이의 새 자세, 소품은 ChatGPT가 [그림 목록](docs/v7-art/README.md)대로 그린 그림으로 들어가 있습니다. 음악은 아직 예전 곡을 씁니다.
+v8은 v7의 그래픽·대사·게임 흐름에 승인된 음악 8곡과 효과음 4개를 연결한 최종 음악 적용판입니다. 집의 시간대, 회사와 상담, 영화관과 카페는 각각 한 곡을 이어 듣고 짧은 경유에서는 현재 곡을 유지합니다. 비는 음악 위에 환경음으로 겹칩니다. [v8 변경 사항](docs/v8.md) · [파일 하나로 내려받기](https://kohyuji.github.io/cat-at-the-door/v8/downloads/Cat-at-the-Door.html).
 
 ## 이야기
 
@@ -53,7 +53,7 @@ v7은 지금 만들고 있는 판입니다. 기획은 [v7 기획서](docs/기획
 
 ### 개발자 모드 (시험용)
 
-주소 끝에 `?dev`를 붙이면 처음 화면에 개발자 모드가 나옵니다. 예: https://kohyuji.github.io/cat-at-the-door/v7/?dev
+주소 끝에 `?dev`를 붙이면 처음 화면에 개발자 모드가 나옵니다. 예: https://kohyuji.github.io/cat-at-the-door/v8/?dev
 
 - 어디서 시작: 4/13부터 5/8까지 출근일은 출근 아침과 퇴근 후 저녁, 쉬는 날은 주말 아침을 고르면 그 장면부터 바로 시작합니다.
 - 그때까지 플레이: 건너뛴 날들을 일도 고양이도 / 일만 / 실적만(무리하게 권함) / 고양이만 가운데 어떤 방식으로 보냈는지 고르면 돈, 계약, 하트, 사람, 사진이 그 방식대로 남아 있습니다.
@@ -74,8 +74,11 @@ v7은 지금 만들고 있는 판입니다. 기획은 [v7 기획서](docs/기획
 | 6.3 | **배경음악과 일의 순서** | 장소마다 바뀌는 배경음악 13곡, 일을 하루씩 늘려 가는 순서(화장실과 바닥 청소는 4/14부터, 먼지는 4/16부터) |
 | 6.4 | **둘이라서** | 일과 삶의 균형을 따라가는 12일의 기승전결(새벽 꾹꾹이, 4/17 금요일과 엄마 문자, 4/20 알람, 4/21 고양이를 키우는 고객, 4/22 야근, 4/23 자판 위의 고양이, 4/24 비 오는 귀갓길), 사진 찍기와 사진첩, 내 저녁, 하루씩 늘어나는 돌봄 메모, 가는 털 가닥으로 다시 그린 옷의 털, 시험용 개발자 모드(`?dev`) |
 | 7 | **문 밖의 사람들** | 위촉 첫 달 4주(4/13~5/8)로 늘린 판. 원 단위 돈과 정해진 날 나가는 요금, 냉장고 달력, 네 단계 상담과 실적·정직의 갈림길, 동네 지도와 부탁하기, 휴대폰 앱 다섯과 엄마, 고양이를 키우는 그 사람, 동물병원·회식·결혼식, 비 오는 귀갓길의 우산과 엔딩 9개 |
+| 8 | **최종 음악 적용판** | 승인된 파일 음악 8곡, 효과음 4개, 재생 위치 유지와 2.5초 교차 전환, 날씨 환경음, 음악 모음과 음악이 포함된 단일 HTML |
 
 ### 이전 판 플레이
+
+- [v7 플레이](https://kohyuji.github.io/cat-at-the-door/v7/)
 
 - v4.1: https://kohyuji.github.io/cat-at-the-door/v4.1/ (itch.io: https://kohyuji.itch.io/cat-at-the-door)
 - v5 실험: [claude-v5](https://kohyuji.github.io/cat-at-the-door/claude-v5/) · [codex-v5](https://kohyuji.github.io/cat-at-the-door/codex-v5/) · [codex-v5-claude](https://kohyuji.github.io/cat-at-the-door/codex-v5-claude/) (v6 직전 작업본)
@@ -86,7 +89,8 @@ v7은 지금 만들고 있는 판입니다. 기획은 [v7 기획서](docs/기획
 
 - 기획, 플레이 테스트, 피드백: 코휴지 ([@kohyuji](https://github.com/kohyuji))
 - 픽셀아트: ChatGPT(Codex)가 그린 R4·R6 그림과 v7 그림을 썼습니다. 어느 그림을 어디서 가져왔는지는 [`assets/README.md`](assets/README.md)와 `assets/*-asset-manifest.json`, `assets/v7/v7-asset-manifest.json`에 있습니다.
-- 코드와 밸런스: Claude (Claude Code)
+- 코드와 밸런스: Claude (Claude Code), v8 음악 통합·빌드·검증: ChatGPT(Codex)
+- 음악: ChatGPT(Codex), GeneralUser GS 음색 ([출처와 라이선스](assets/music/CREDITS.md))
 - 글꼴: Neo둥근모 Pro, 둥근모꼴 ([`assets/fonts/`](assets/fonts/))
 
 ## 디벨롭 계획

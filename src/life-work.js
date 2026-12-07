@@ -165,7 +165,7 @@ var Work = (function () {
   // 목표를 채운 순간
   function goalParty() {
     var s = S();
-    UI.sfx('sticker');
+    UI.sfx('goal');
     for (var i = 0; i < 14; i++) Engine.puff({ x: 120 + i * 30, y: 120 + (i % 3) * 30, icon: i % 2 ? 'sticker' : 'heart', px: 2, life: 2.2, rise: 40 });
     Wk.glow = G.t + 4;
     return say(Story.goalReached(s));
@@ -185,7 +185,7 @@ var Work = (function () {
     var s = S();
     Wk.chart = { fly: true, t0: G.t };
     s.contracts -= n; // 날아가는 동안에는 아직 안 붙은 것처럼
-    return Engine.sleep(.6).then(function () { s.contracts += n; UI.sfx('sticker'); Wk.chart.fly = false; return Engine.sleep(.9); }).then(function () { Wk.chart = null; Wk.glow = G.t + 2; });
+    return Engine.sleep(.6).then(function () { s.contracts += n; UI.sfx('contract'); Wk.chart.fly = false; return Engine.sleep(.9); }).then(function () { Wk.chart = null; Wk.glow = G.t + 2; });
   }
 
   // ---------- 상담 ----------
