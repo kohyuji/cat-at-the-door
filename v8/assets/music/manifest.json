@@ -1,0 +1,96 @@
+{
+  "version": "v8",
+  "approved": "2026-12-08",
+  "audio": [
+    {
+      "id": "title",
+      "file": "assets/music/title.ogg",
+      "sha256": "5b4ce75cd666ef91690247b90a0a097a67cf8900ea1dc215cebeae04c786b45b"
+    },
+    {
+      "id": "home",
+      "file": "assets/music/home.ogg",
+      "sha256": "4fa6ea162de43bba91f5f6293433a656ec9703c155c8845d2182dd7c3487d33a"
+    },
+    {
+      "id": "office",
+      "file": "assets/music/office.ogg",
+      "sha256": "6dbe0cac6d2eb5ad6a75e12416d4c9d6624e8731abf5b10adb870999a19cad89"
+    },
+    {
+      "id": "map",
+      "file": "assets/music/map.ogg",
+      "sha256": "5abb225d7a1954f46503f4707f73242972f1dc2f0e2505c0bf562763e706d193"
+    },
+    {
+      "id": "hoesik",
+      "file": "assets/music/hoesik.ogg",
+      "sha256": "7f03bc38d2958c322755e8b3ed0a457629e65071c0852563be1d687adb3d7937"
+    },
+    {
+      "id": "karaoke",
+      "file": "assets/music/karaoke.ogg",
+      "sha256": "c4935ff61690313fedf9c0d7080bee8dc05e07c33a477543d2778de70af07399"
+    },
+    {
+      "id": "wedding",
+      "file": "assets/music/wedding.ogg",
+      "sha256": "da894d995987f92b0afcd77bdbf3d111b05732a53ec6e4f479c16bbf96e66258"
+    },
+    {
+      "id": "date",
+      "file": "assets/music/date.ogg",
+      "sha256": "6b39bdd2a2fd49a5560229900a35ab13ba8874a839eb17b6d648a2b4c6ea5e70"
+    },
+    {
+      "id": "rain-ambient",
+      "file": "assets/music/rain-ambient.ogg",
+      "sha256": "ffee463c4976bf0a8d4e904dec4be0b1f38589f8c53a8892ef8d20454a021b94"
+    },
+    {
+      "id": "jingle-contract",
+      "file": "assets/music/jingle-contract.ogg",
+      "sha256": "e1982798f2b4ce3b5d8b7d2710bcd456d9c4cf475f32020cd98fe3b8340c3a23"
+    },
+    {
+      "id": "jingle-cancel",
+      "file": "assets/music/jingle-cancel.ogg",
+      "sha256": "52534b1c87470ad0b1bfc2096576fef372a0cecaadd3a5f6a96303360ee2073f"
+    },
+    {
+      "id": "jingle-goal",
+      "file": "assets/music/jingle-goal.ogg",
+      "sha256": "4a8a7cf9d9664b85c31053739d08cabcaf77824206cb3cd3d9468dd320405784"
+    },
+    {
+      "id": "jingle-payday",
+      "file": "assets/music/jingle-payday.ogg",
+      "sha256": "213d9926a3a02f9aa235ddebaeaccaddb4419344e3d9de27397bdf7c59c4241e"
+    }
+  ],
+  "groups": {
+    "bedroom": "home",
+    "living": "home",
+    "home": "home",
+    "morning": "home",
+    "evening": "home",
+    "weekend": "home",
+    "night": "home",
+    "pov": "home",
+    "visit": "home",
+    "office": "office",
+    "consult": "office",
+    "shop": "map",
+    "park": "map",
+    "vet": "map",
+    "cinema": "date",
+    "cafe": "date",
+    "hall": "wedding",
+    "banquet": "wedding",
+    "hoesik": "hoesik",
+    "karaoke": "karaoke",
+    "title": "title"
+  },
+  "transitionSeconds": 2.5,
+  "transitPolicy": "keep-current"
+}
