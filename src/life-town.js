@@ -119,7 +119,7 @@ var Town = (function () {
     });
     var p = MP.drag || MP.tok;
     View.shadow(c, p.x, p.y + 2, 10);
-    View.person(c, G, p.x, p.y, View.look(s), 1, t, MP.drag || MP.moving ? 'walk' : 'stand', 1);
+    View.person(c, G, p.x, p.y, View.look(s), MP.dir, t, MP.drag || MP.moving ? 'walk' : 'stand', 1);
   }
   function drawMap(c) {
     var s = S(), t = G.t;
@@ -146,7 +146,7 @@ var Town = (function () {
     // 내 인형
     var p = MP.drag || MP.tok;
     View.shadow(c, p.x, p.y + 2, 10);
-    View.person(c, G, p.x, p.y, View.look(s), 1, t, MP.drag || MP.moving ? 'walk' : 'stand', 1);
+    View.person(c, G, p.x, p.y, View.look(s), MP.dir, t, MP.drag || MP.moving ? 'walk' : 'stand', 1);
     if (MP.view === 'evening') View.nightTint(c, .22);
   }
   function destAt(p) {
@@ -161,6 +161,7 @@ var Town = (function () {
   function goTo(id) {
     if (MP.moving || MP.done) return null;
     var from = { x: MP.tok.x, y: MP.tok.y }, to = foot(id), t0 = G.t, dur = .55;
+    if (to.x !== from.x) MP.dir = to.x > from.x ? 1 : -1;
     MP.moving = true; MP.drag = null; G.hand = null;
     return new Promise(function (resolve) {
       (function step() {
@@ -181,7 +182,7 @@ var Town = (function () {
     var p = MP.tok;
     list.push({ id: 'me', x: p.x - 16, y: p.y - 46, w: 32, h: 50, pulse: !MP.moved, drag: {
       start: function () { G.hand = null; },
-      move: function (d) { MP.drag = { x: d.x, y: d.y + 20 }; },
+      move: function (d) { var prev = MP.drag || MP.tok; if (d.x !== prev.x) MP.dir = d.x > prev.x ? 1 : -1; MP.drag = { x: d.x, y: d.y + 20 }; },
       end: function (d) { MP.moved = true; var id = destAt({ x: d.x, y: d.y }); MP.drag = null; return id ? goTo(id) : null; },
       cancel: function () { MP.drag = null; }
     } });
@@ -193,7 +194,7 @@ var Town = (function () {
     MP_ONLY = only || null;
     var away = from === 'station' ? Math.max(0, 1 - (Life.T.homeArrive - (s.left || Life.T.leaveBy)) / 720) : 1;
     var to = routes(s, from); MP_ONLY = null;
-    MP = { from: from, at: at, to: to, tok: foot(at), done: null, drag: null, moving: false, moved: false, away: away, view: s.phase === 'evening' || from === 'station' ? 'evening' : 'day' };
+    MP = { from: from, at: at, to: to, tok: foot(at), dir: 1, done: null, drag: null, moving: false, moved: false, away: away, view: s.phase === 'evening' || from === 'station' ? 'evening' : 'day' };
     Engine.setScene({ draw: drawMap, hot: hotMap, place: 'map' });
     var first = !s.seen.mapHint;
     return Engine.fade(0, .3).then(function () {
@@ -231,10 +232,10 @@ var Town = (function () {
       ph(c, DOOR.next.x, DOOR.next.y, DOOR.next.w, DOOR.next.h, '302호', CR.nextOpen ? '#6f6a64' : '#c9c6c0');
       ph(c, 584, 120, 56, 202, '계단', '#bdb7ad');
     }
-    // 옆집 할머니: 주인공 쪽을 본다
+    // 대화 중에는 주인공, 이동 중에는 목적지 쪽을 본다.
     if (CR.gm) {
       View.shadow(c, CR.gm.x, 343, 18);
-      if (PixelArt.v7img('v7People')) View.person(c, G, CR.gm.x, 342, 'grandma', h.x < CR.gm.x ? -1 : 1, t, CR.gm.walking ? 'walk' : 'stand', 2.35);
+      if (PixelArt.v7img('v7People')) View.person(c, G, CR.gm.x, 342, 'grandma', CR.gm.walking ? CR.gm.dir : h.x < CR.gm.x ? -1 : 1, t, CR.gm.walking ? 'walk' : 'stand', 2.35);
       else ph(c, CR.gm.x - 22, 214, 44, 108, '할머니', '#bfb6c9');
     }
     if (h.visible) {
@@ -276,9 +277,10 @@ var Town = (function () {
   function gmGoesIn() {
     var gm = CR.gm; if (!gm) return Promise.resolve();
     var x0 = gm.x, x1 = DOOR.next.x + DOOR.next.w / 2, t0 = G.t;
+    gm.dir = x1 < x0 ? -1 : 1;
     return new Promise(function (resolve) {
       (function step() {
-        var q = Math.min(1, (G.t - t0) / .7); gm.x = x0 + (x1 - x0) * q; gm.walking = q < 1 && Math.abs(x1 - x0) > 4;
+        var q = Math.min(1, (G.t - t0) / .7); gm.x = x0 + (x1 - x0) * q; gm.walking = q < 1 && x1 !== x0;
         if (q < 1) setTimeout(step, 16); else { CR.gm = null; CR.nextOpen = false; UI.sfx('door'); resolve(); }
       }());
     });

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "updated": "2026-12-08",
+  "load": {
+    "v8Pajamas": "assets/v8/v8-pajamas-2px.png",
+    "v8BedPajamas": "assets/v8/v8-bed-pajamas.png"
+  },
+  "images": {
+    "v8Pajamas": {
+      "file": "assets/v8/v8-pajamas-2px.png",
+      "sha256": "336e5171fb0689bfb124211be6c97b49357c05f5e78d6d34ddba2146e913c710",
+      "source": "built-in ImageGen",
+      "dimensions": [
+        768,
+        512
+      ]
+    },
+    "v8BedPajamas": {
+      "file": "assets/v8/v8-bed-pajamas.png",
+      "sha256": "7a225e2a398e76ce5e2419471ef930ed2986b9f219df7e61816de21b76cf54ed",
+      "source": "built-in ImageGen",
+      "dimensions": [
+        1636,
+        486
+      ]
+    }
+  }
+}

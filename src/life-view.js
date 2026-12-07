@@ -112,6 +112,10 @@ var View = (function () {
     return PixelArt.native(c, 'umb', i, x, y, u, flip);
   }
   function heroPose(c, G, x, y, variant, dir, t, pose, scale) {
+    if (variant === 'pajamas') {
+      var pi = pose === 'walk' ? Math.floor((t || 0) * 10) % 8 : pose === 'back' ? 19 : pose === 'front' || dir === 0 ? 16 : pose === 'sit' ? 20 + Math.floor((t || 0) * 3) % 2 : 18;
+      return PixelArt.native(c, 'pajamas', pi, x, y, HERO_PX * (scale || 2.35) / 2.35, dir < 0);
+    }
     if (!img(G, 'r6People')) return false;
     if (variant === 'dress') { if (dressPose(c, x, y, dir, t, pose, HERO_PX * (scale || 2.35) / 2.35)) return true; variant = 'hoodie'; }
     var suit = variant === 'suit', u = HERO_PX * (scale || 2.35) / 2.35, rf = Math.floor((t || 0) * 3) % 2, f4 = Math.floor((t || 0) * 5) % 4, flip = dir < 0, N = PixelArt.native;
@@ -176,7 +180,7 @@ var View = (function () {
   // 사람: 서기, 걷기, 쪼그리기 등. scale은 r4 기본 크기의 배수.
   function person(c, G, x, y, variant, dir, t, pose, scale, hue) {
     scale = scale || 2.15;
-    if ((variant === 'me' || variant === 'hoodie' || variant === 'suit' || variant === 'dress') && heroPose(c, G, x, y, variant, dir, t, pose, scale)) return;
+    if ((variant === 'me' || variant === 'hoodie' || variant === 'suit' || variant === 'dress' || variant === 'pajamas') && heroPose(c, G, x, y, variant, dir, t, pose, scale)) return;
     if (V7ROW[variant] !== undefined) { if (v7Person(c, G, x, y, variant, dir, t, pose, scale)) return; variant = variant === 'one' ? 'customerA' : 'customerC'; }
     var A = PixelArt.atlas, im;
     if ((variant === 'customerA' || variant === 'customerB' || variant === 'customerC') && hue !== undefined && hue !== null && (im = img(G, 'r4People'))) {
@@ -325,9 +329,11 @@ var View = (function () {
   }
   // 침대: 비어 있을 때와 누워 있을 때 모두 codex-v5 그림. awake면 눈을 뜨고 휴대폰을 보는 모습.
   var BED = { x: 22, w: 200, bottom: 324 };
-  function bed(c, G, sleeping, catOn, t, made, awake) {
+  function bed(c, G, sleeping, catOn, t, made, awake, pajamas) {
     var cx = BED.x + BED.w / 2;
-    if (sleeping) PixelArt.extra(c, awake ? 'bedAwake' : 'bedAsleep', cx, BED.bottom, BED.w);
+    var pj = pajamas && img(G, 'v8BedPajamas');
+    if (sleeping && pj) cut(c, pj, [awake ? 0 : 818, 0, 818, 486], cx, BED.bottom, BED.w, BED.w * 486 / 818, false);
+    else if (sleeping) PixelArt.extra(c, awake ? 'bedAwake' : 'bedAsleep', cx, BED.bottom, BED.w);
     else PixelArt.extra(c, 'bedEmpty', cx, BED.bottom, BED.w);
     if (catOn) cat(c, G, BED.x + 150, BED.bottom - 52, -1, t, 'sleep', 1.4);
   }

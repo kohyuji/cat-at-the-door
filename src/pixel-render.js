@@ -14,11 +14,14 @@ var PixelArt = (function () {
     // v7 둘째 묶음 (docs/v7-art 10번): 손짓 안내 손, 소품 둘째 장, 앱 아이콘, 우산을 쥔 사람과 원피스, 우산
     v7Guide:'assets/v7/v7-guide.png',v7Props2:'assets/v7/v7-props-2.png',v7Icons:'assets/v7/v7-app-icons.png',v7UmbPoses:'assets/v7/v7-umbrella-poses-2px.png',v7Umbrellas:'assets/v7/v7-umbrellas-2px.png',
     bgMap:'assets/v7/v7-bg-map.png',bgCorridor:'assets/v7/v7-bg-corridor.png',bgVetWait:'assets/v7/v7-bg-vet-wait.png',bgVetExam:'assets/v7/v7-bg-vet-exam.png',bgHoesik:'assets/v7/v7-bg-hoesik.png',bgKaraoke:'assets/v7/v7-bg-karaoke.png',bgAtm:'assets/v7/v7-bg-atm.png',bgLobby:'assets/v7/v7-bg-wedding-lobby.png',bgBanquet:'assets/v7/v7-bg-wedding-banquet.png',bgPark:'assets/v7/v7-bg-park.png',bgCinema:'assets/v7/v7-bg-cinema.png',bgCafe:'assets/v7/v7-bg-cafe.png',bgDesk:'assets/v7/v7-bg-desk.png'};
+  assetSources.v8Pajamas='assets/v8/v8-pajamas-2px.png';
+  assetSources.v8BedPajamas='assets/v8/v8-bed-pajamas.png';
   // r6-extras.png 안의 조각 자리 (tools/build-extras.py 결과)
   var EXTRA={"bedDoorClosed":[0,0,118,253],"livDoorClosed":[120,0,118,253],"bedDoorOpen":[240,0,145,290],"livDoorOpen":[387,0,145,290],"bedEmpty":[534,0,304,160],"bedAwake":[840,0,818,486],"bedAsleep":[0,488,818,486],"umbrella":[820,488,261,254],"charcoal":[1083,488,191,252],"catPortrait":[0,976,677,936],"broom":[679,976,267,347],"mop":[948,976,293,349],"robot":[1243,976,281,237],"autoToy":[0,1914,287,281],"autoToyWorn":[289,1914,438,223]};
   // 사람 칸 그림. unit은 예전 48×64 칸 기준의 배율(화면 4점)이고, 칸 크기는 파일 너비에서 읽는다.
   // 96×128 칸이면 점 하나가 화면 2점이 된다. 발끝(칸 너비의 1/2, 높이의 62/64)을 기준점으로 그린다.
   var NATIVE={people:['r6People',8],clean:['r6Clean',4],care:['r6Care',4],wet:['r6Wet',4],transit:['r6Transit',2],v7people:['v7People',8],v7hero:['v7Hero',8],umb:['v7UmbPoses',8]};
+  NATIVE.pajamas=['v8Pajamas',8];
   function nativeCell(kind){var n=NATIVE[kind],im=n&&images[n[0]];if(!ready(im))return null;var cw=(im.naturalWidth||im.width)/n[1];return {im:im,cols:n[1],cw:cw,ch:cw*4/3};}
   function native(c,kind,index,x,y,unit,flip){var k=nativeCell(kind);if(!k)return false;var d=unit*48/k.cw,sx=index%k.cols*k.cw,sy=Math.floor(index/k.cols)*k.ch;c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));if(flip)c.scale(-1,1);c.drawImage(k.im,sx,sy,k.cw,k.ch,-k.cw/2*d,-k.ch*62/64*d,k.cw*d,k.ch*d);c.restore();return true;}
   // 칸의 일부만 다시 그린다(물건을 안은 손을 물건 위에 덮을 때). part는 96×128 칸 기준 [x,y,w,h].

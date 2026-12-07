@@ -126,10 +126,10 @@ var Game = (function () {
           if (!st.tilted) for (var i = 0; i < 5; i++) { var yy = (t * 220 + i * 37) % 60; View.r(c, k.x - 18 + i * 9, 290 + yy, 1, 6, '#9fc3e8'); }
         }
         View.shadow(c, h.x, 343, 20);
-        View.person(c, G, h.x, 342, 'hoodie', 1, t, h.walking ? 'umbrellaWalk' : 'umbrella', 2.35);
+        View.person(c, G, h.x, 342, 'hoodie', h.dir, t, h.walking ? 'umbrellaWalk' : 'umbrella', 2.35);
         // 우산은 손에 든 채로 머리 위에. 기울이면 고양이 쪽으로 넘어간다 (주인공과 같은 픽셀 크기)
         var a = h.walking ? 0 : st.umbrella * 1.0;
-        PixelArt.umbrella(c, h.x + (h.walking ? 6 : 16), h.walking ? 262 : 258, a, View.HERO_PX);
+        PixelArt.umbrella(c, h.x + (h.walking ? 6 : 16) * h.dir, h.walking ? 262 : 258, a, View.HERO_PX);
         if (st.tilted) for (var j = 0; j < 4; j++) { var y2 = (t * 220 + j * 41) % 70; View.r(c, h.x - 24 + j * 10, 200 + y2, 1, 6, '#9fc3e8'); }
       },
       hot: function () {
@@ -205,7 +205,7 @@ var Game = (function () {
   }
   async function proHome() {
     var s = G.s;
-    H.pro = true; H.mode = 'pro'; H.inBed = false; H.skyOverride = 'winter'; H.proFur = false; H.hoodieHung = false;
+    H.pro = true; H.mode = 'pro'; H.inBed = false; H.skyOverride = 'winter'; H.proFur = false; H.hoodieHung = false; H.pajamas = false;
     Home.enter('living', { mode: 'pro', heroX: 70, catRoom: 'living', catX: 130 });
     G.cat.visible = true; G.cat.pose = 'sit';
     await Engine.fade(0, .6);
@@ -258,7 +258,7 @@ var Game = (function () {
     await Engine.sleep(2);
     UI.sfx('sleep');
     await Engine.fade(1, 1.4);
-    H.catAct = null; H.inBed = false; G.hero.visible = true; H.proFur = false; H.hoodieHung = false;
+    H.catAct = null; H.inBed = false; G.hero.visible = true; H.proFur = false; H.hoodieHung = false; H.pajamas = false;
   }
   async function montage() {
     var s = G.s;

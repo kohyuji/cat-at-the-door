@@ -310,21 +310,21 @@ var Arc = (function () {
         if (o && o.on && art && View.umbrellaHolder(look)) {
           View.shadow(c, o.x, 343, 18);
           // 다가올 때는 우산을 곧게, 마주 서면 내 쪽으로 기울이고, 같이 걸을 때는 앞을 보며 뒤쪽의 나에게 기울인다
-          var od = o.walking && st.under ? 1 : o.dir;
+          var od = o.dir;
           View.person(c, G, o.x, 342, look, od, t, o.walking ? 'umbrellaWalk' : st.under ? 'umbrellaLean' : 'umbrella', 2.35);
           var f = View.fistAt(look, o.x, 342, od);
           PixelArt.umbrella(c, f.x, f.y, o.walking ? (st.under ? -.36 : 0) : (st.under ? -.18 : -.35), View.HERO_PX, 'navy');
         } else if (o && o.on && art) {
           View.shadow(c, o.x, 343, 18);
           // 같이 걸을 때는 걷는 칸으로 앞(오른쪽)을 보고, 우산은 내 쪽 머리 위에 그대로 둔다
-          View.person(c, G, o.x, 342, look, o.walking && st.under ? 1 : o.dir, t, o.walking ? 'walk' : 'umbrella', 2.35);
-          var g = View.gripAt(look, o.x, 342, -1);
+          View.person(c, G, o.x, 342, look, o.dir, t, o.walking ? 'walk' : 'umbrella', 2.35);
+          var g = View.gripAt(look, o.x, 342, o.dir);
           // 손은 이미 머리 위에 있으니 대를 짧게 써서 천이 머리 바로 위에 오게 한다
           PixelArt.umbrella(c, g.x, g.y, st.under ? -.22 : -.45, View.HERO_PX, 'navy', 5);
         } else if (o && o.on) {
           View.shadow(c, o.x, 343, 18);
           if (RAIN_PAL[o.who]) { var P = RAIN_PAL[o.who]; View.box(c, o.x - 20, 236, 40, 106, P.fill, '#55505a', 2); }
-          else View.person(c, G, o.x, 342, o.who === 'one' ? 'customerA' : 'customerC', o.walking ? 1 : o.dir, t, o.walking ? 'walk' : 'stand', 2.35, o.who === 'one' ? 100 : 200);
+          else View.person(c, G, o.x, 342, o.who === 'one' ? 'customerA' : 'customerC', o.dir, t, o.walking ? 'walk' : 'stand', 2.35, o.who === 'one' ? 100 : 200);
           var mid = st.under ? (o.x + h.x) / 2 : o.x - 6;
           PixelArt.umbrella(c, mid, 258, st.under ? -.18 : -.5, View.HERO_PX, 'navy');
         }
@@ -392,7 +392,8 @@ var Arc = (function () {
         o.walking = true;
         // 우산을 쥔 그림이 있으면 한 우산 아래로 붙어 선다 (나란히 걷는 두 사람이 옆에서 보면 겹친다). 그 사람이 걸음을 늦춰 내가 따라붙는다.
         var gap = o.x - G.hero.x, close = View.umbrellaHolder(RAIN_LOOK[o.who]);
-        var follow = setInterval(function () { if (close) gap = Math.max(36, gap - .7); o.x = G.hero.x + gap; }, 16);
+        o.dir = 1;
+        var follow = setInterval(function () { if (close) gap = Math.max(36, gap - .7); var next = G.hero.x + gap; if (next !== o.x) o.dir = next > o.x ? 1 : -1; o.x = next; }, 16);
         await Engine.walkTo(640, { speed: 90 });
         clearInterval(follow);
         G.hero.speed = 170;
@@ -434,6 +435,7 @@ var Arc = (function () {
   }
   function slideX(b, x, sec) {
     var x0 = b.x, t0 = G.t;
+    if (x !== x0) b.dir = x > x0 ? 1 : -1;
     return new Promise(function (resolve) { (function step() { var q = Math.min(1, (G.t - t0) / sec); b.x = x0 + (x - x0) * q; if (q < 1) setTimeout(step, 16); else resolve(); }()); });
   }
 

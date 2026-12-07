@@ -160,8 +160,9 @@ var Engine = (function () {
     var h = G.hero;
     if (h.tx !== null && h.tx !== undefined) {
       var dx = h.tx - h.x, step = h.speed * dt;
+      if (dx !== 0) { h.dir = dx > 0 ? 1 : -1; h.face = undefined; }
       if (Math.abs(dx) <= step) { h.x = h.tx; h.tx = null; h.walking = false; var a = arrivals; arrivals = []; a.forEach(function (f) { f.resolve(); }); }
-      else { h.x += Math.sign(dx) * step; h.dir = dx > 0 ? 1 : -1; h.walking = true; }
+      else { h.x += Math.sign(dx) * step; h.walking = true; }
     } else {
       h.walking = false;
       // 걷던 중에 장면이 바뀌어 목적지가 지워졌으면(tx = null), 기다리던 걸음은 그 자리에서 끝난 것으로 한다.
