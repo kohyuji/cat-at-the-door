@@ -2,7 +2,7 @@
 var Music = (function () {
   'use strict';
   var TRACKS = {
-    title: 'assets/music/title.ogg', home: 'assets/music/home.ogg',
+    title: 'assets/music/title.ogg', prologue: 'assets/music/prologue.ogg', home: 'assets/music/home.ogg',
     office: 'assets/music/office.ogg', map: 'assets/music/map.ogg',
     hoesik: 'assets/music/hoesik.ogg', karaoke: 'assets/music/karaoke.ogg',
     wedding: 'assets/music/wedding.ogg', date: 'assets/music/date.ogg'
@@ -30,8 +30,9 @@ var Music = (function () {
     if (title && !title.hidden) return 'title';
     if (typeof G === 'undefined') return null;
     var h = typeof Home === 'undefined' ? {} : Home.H;
-    if ((G.pro && G.pro.active && (G.place === 'street' || G.place === 'shop')) ||
-        (h && h.pro && (G.place === 'bedroom' || G.place === 'living'))) return 'home';
+    // 프롤로그는 방이나 가게 같은 장소보다 이야기의 상태를 먼저 따른다.
+    // 시작 직후 검은 화면부터 겨울 도입부 끝까지 한 곡으로 유지한다.
+    if ((G.pro && G.pro.active) || (h && h.pro)) return 'prologue';
     return resolve(G.place); // 지하철·거리·지도·복도에서는 현재 곡 유지
   }
   function rainy() {

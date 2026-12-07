@@ -94,6 +94,18 @@
       "origin": "직접 제작 · 4차",
       "defaultVolume": 0.8,
       "instruments": "첼레스타 · 피치카토·베이스"
+    },
+    {
+      "id": "prologue",
+      "title": "프롤로그",
+      "cover": "rain",
+      "duration": 53.333,
+      "src": "../assets/music/prologue.ogg",
+      "loop": true,
+      "note": "불합격 문자와 겨울밤부터 본편이 시작되기 전까지",
+      "origin": "v8 프롤로그 전용곡",
+      "defaultVolume": 0.8,
+      "instruments": "피아노 · 피치카토 · 어쿠스틱 베이스"
     }
   ],
   "stings": [

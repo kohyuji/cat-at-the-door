@@ -66,6 +66,11 @@
       "id": "jingle-payday",
       "file": "assets/music/jingle-payday.ogg",
       "sha256": "213d9926a3a02f9aa235ddebaeaccaddb4419344e3d9de27397bdf7c59c4241e"
+    },
+    {
+      "id": "prologue",
+      "file": "assets/music/prologue.ogg",
+      "sha256": "b9256205b97f3d4d2dd7953d210f45aca4cda9a59e13df72d9457c4873bf44d4"
     }
   ],
   "groups": {
@@ -92,5 +97,6 @@
     "title": "title"
   },
   "transitionSeconds": 2.5,
-  "transitPolicy": "keep-current"
+  "transitPolicy": "keep-current",
+  "prologueCorrection": "2026-12-08 · 겨울 도입부 전용곡 추가. 기존 일상 8곡·효과음·환경음은 변경 없음."
 }
