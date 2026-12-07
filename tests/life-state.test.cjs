@@ -645,12 +645,13 @@ test('옛 저장에는 새 상태가 없어도 불러온다', () => {
   assert.deepEqual(r.photos, []); assert.equal(r.myMeal, null);
 });
 
-test('배경음악: 일상 여덟 곡과 프롤로그 전용곡을 사용하고 짧은 경유에서는 유지한다', () => {
+test('배경음악: 아침·저녁·프롤로그를 구분하고 지도에는 동네 음악을 쓴다', () => {
   const Music = require('../src/life-music.js');
-  assert.equal(Object.keys(Music.TRACKS).length,9);
-  for (const k of ['bedroom','living','night','morning','visit']) assert.equal(Music.resolve(k),'home');
+  assert.equal(Object.keys(Music.TRACKS).length,10);
+  for (const k of ['bedroom','living','morning','visit']) assert.equal(Music.resolve(k),'home');
+  assert.equal(Music.resolve('night'),'evening');assert.equal(Music.resolve('map'),'map');
   assert.equal(Music.resolve('consult'),'office');
-  for (const k of ['train','map','corridor','street']) assert.equal(Music.resolve(k),null);
+  for (const k of ['train','corridor','street']) assert.equal(Music.resolve(k),null);
 });
 
 // ---------- v7: 위촉 첫 달, 돈, 상담 네 단계 ----------

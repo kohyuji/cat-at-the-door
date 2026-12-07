@@ -2,7 +2,7 @@
 var Music = (function () {
   'use strict';
   var TRACKS = {
-    title: 'assets/music/title.ogg', prologue: 'assets/music/prologue.ogg', home: 'assets/music/home.ogg',
+    title: 'assets/music/title.ogg', prologue: 'assets/music/prologue.ogg', home: 'assets/music/home.ogg', evening: 'assets/music/evening.ogg',
     office: 'assets/music/office.ogg', map: 'assets/music/map.ogg',
     hoesik: 'assets/music/hoesik.ogg', karaoke: 'assets/music/karaoke.ogg',
     wedding: 'assets/music/wedding.ogg', date: 'assets/music/date.ogg'
@@ -12,14 +12,15 @@ var Music = (function () {
     goal: 'assets/music/jingle-goal.ogg', payday: 'assets/music/jingle-payday.ogg'
   };
   var RAIN = 'assets/music/rain-ambient.ogg';
+  var TRAIN = 'assets/music/train-ambient.ogg';
   var GROUPS = {
-    bedroom: 'home', living: 'home', home: 'home', morning: 'home', evening: 'home',
-    weekend: 'home', night: 'home', pov: 'home', visit: 'home',
+    bedroom: 'home', living: 'home', home: 'home', morning: 'home', evening: 'evening',
+    weekend: 'home', night: 'evening', pov: 'evening', visit: 'home', map: 'map',
     office: 'office', consult: 'office', shop: 'map', park: 'map', vet: 'map',
     cinema: 'date', cafe: 'date', hall: 'wedding', banquet: 'wedding',
     hoesik: 'hoesik', karaoke: 'karaoke', title: 'title'
   };
-  var entries = {}, effects = {}, current = null, rain = null, started = false;
+  var entries = {}, effects = {}, current = null, rain = null, train = null, transit = false, started = false;
   var FADE = 2500, VOLUME = .28, errors = [];
   function $(id) { return typeof document === 'undefined' ? null : document.getElementById(id); }
   function now() { return Date.now(); }
@@ -33,7 +34,13 @@ var Music = (function () {
     // 프롤로그는 방이나 가게 같은 장소보다 이야기의 상태를 먼저 따른다.
     // 시작 직후 검은 화면부터 겨울 도입부 끝까지 한 곡으로 유지한다.
     if ((G.pro && G.pro.active) || (h && h.pro)) return 'prologue';
-    return resolve(G.place); // 지하철·거리·지도·복도에서는 현재 곡 유지
+    if (G.place === 'living' || G.place === 'bedroom' || G.place === 'home') {
+      var s = G.s || {}, mode = h && h.mode;
+      if (mode === 'evening' || mode === 'night' || s.phase === 'evening' || s.phase === 'night' ||
+          (s.phase === 'weekend' && s.minute >= 1080)) return 'evening';
+      return 'home';
+    }
+    return resolve(G.place); // 지도에는 동네 곡, 거리·복도는 현재 곡 유지
   }
   function rainy() {
     if (typeof G === 'undefined') return false;
@@ -84,8 +91,16 @@ var Music = (function () {
     if (!started) return;
     if (typeof UI === 'undefined' || UI.isMuted()) {
       Object.keys(entries).forEach(function (k) { pause(entries[k]); });
-      Object.keys(effects).forEach(function (k) { pause(effects[k]); }); pause(rain); return;
+      Object.keys(effects).forEach(function (k) { pause(effects[k]); }); pause(rain); pause(train); return;
     }
+    if (typeof G !== 'undefined' && G.place === 'train') {
+      // 지하철은 짧아서 음악을 2.5초씩 남기지 않고 즉시 멈춘다.
+      Object.keys(entries).forEach(function (k) { pause(entries[k]); }); pause(rain);
+      if (!train) train = make('train-ambient', TRAIN, true);
+      if (!transit) train.audio.currentTime = 0;
+      transit = true; train.audio.volume = .55; play(train); return;
+    }
+    if (transit) { pause(train); transit = false; }
     var want = pick() || current || 'home', previous = current, time = now();
     if (!entries[want]) entries[want] = make(want, TRACKS[want], true);
     if (want !== current) {
@@ -120,11 +135,11 @@ var Music = (function () {
   }
   function snapshot() {
     var e = entries[current];
-    return { track: current, position: e ? e.audio.currentTime : 0, paused: e ? e.audio.paused : true,
+    return { track: transit ? null : current, position: e ? e.audio.currentTime : 0, paused: e ? e.audio.paused : true, train: !!train && !train.audio.paused, trainPosition: train ? train.audio.currentTime : 0,
       rain: !!rain && !rain.audio.paused && rain.target > 0,
       active: Object.keys(entries).filter(function (k) { return !entries[k].audio.paused; }), errors: errors.slice() };
   }
-  return { TRACKS: TRACKS, EFFECTS: EFFECTS, RAIN: RAIN, GROUPS: GROUPS,
-    pick: pick, resolve: resolve, effect: effect, current: function () { return current; }, snapshot: snapshot };
+  return { TRACKS: TRACKS, EFFECTS: EFFECTS, RAIN: RAIN, TRAIN: TRAIN, GROUPS: GROUPS,
+    pick: pick, resolve: resolve, effect: effect, current: function () { return transit ? null : current; }, snapshot: snapshot };
 }());
 if (typeof module !== 'undefined' && module.exports) module.exports = Music;

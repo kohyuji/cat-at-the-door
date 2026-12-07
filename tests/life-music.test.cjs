@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..');
 test('일상 음원과 프롤로그 전용곡의 해시가 웹·오프라인 자산 키와 일치한다',()=>{
  const {availableAudio}=require('../tools/music-assets.cjs');
  const files=availableAudio(),manifest=require('../assets/music/manifest.json');
- assert.equal(Object.keys(files).length,14);assert.equal(manifest.audio.length,14);
+ assert.equal(Object.keys(files).length,16);assert.equal(manifest.audio.length,16);
  for(const {id,file,sha256} of manifest.audio){
   assert.equal(files[id],file);
   const bytes=fs.readFileSync(path.join(root,file));assert.equal(bytes.subarray(0,4).toString(),'OggS');
@@ -35,7 +35,12 @@ test('집·상담·짧은 이동·날씨·징글·음소거가 현재 곡을 되
  vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,'src/life-music.js'),'utf8'),ctx);
  handlers.pointerdown();await Promise.resolve();
  audios[0].currentTime=12;
- for(const place of ['bedroom','pov','train','map','corridor','street','living']){ctx.G.place=place;clock+=100;tick();assert.equal(ctx.Music.current(),'home');assert.equal(ctx.Music.snapshot().position,12);}
+ for(const place of ['bedroom','corridor','street','living']){ctx.G.place=place;clock+=100;tick();assert.equal(ctx.Music.current(),'home');assert.equal(ctx.Music.snapshot().position,12);}
+ ctx.G.place='map';clock+=100;tick();await Promise.resolve();assert.equal(ctx.Music.current(),'map');
+ const map=audios.find(a=>a.src.endsWith('/map.ogg'));map.currentTime=7;
+ ctx.G.place='train';clock+=100;tick();await Promise.resolve();assert.equal(ctx.Music.current(),null);assert.equal(ctx.Music.snapshot().active.length,0);assert.equal(ctx.Music.snapshot().train,true);assert.equal(map.currentTime,7);
+ ctx.G.place='map';clock+=100;tick();await Promise.resolve();assert.equal(ctx.Music.current(),'map');assert.equal(map.currentTime,7);assert.equal(ctx.Music.snapshot().train,false);
+ ctx.G.place='living';clock+=100;tick();await Promise.resolve();assert.equal(ctx.Music.current(),'home');
  ctx.Home.H.skyOverride='storm';tick();await Promise.resolve();assert.equal(ctx.Music.snapshot().rain,true);assert.equal(ctx.Music.snapshot().position,12);
  ctx.Music.effect('goal');await Promise.resolve();assert.equal(ctx.Music.snapshot().position,12);
  muted=true;tick();assert.equal(ctx.Music.snapshot().paused,true);
@@ -48,4 +53,14 @@ test('집·상담·짧은 이동·날씨·징글·음소거가 현재 곡을 되
  ctx.G.place='cinema';clock+=100;tick();await Promise.resolve();ctx.G.place='hall';clock+=100;tick();await Promise.resolve();
  assert(ctx.Music.snapshot().active.length<=2);clock+=3000;tick();assert.equal(ctx.Music.snapshot().active.length,1);
  assert.equal(ctx.Music.snapshot().errors.length,0);
+});
+test('출근 준비는 기존 집 곡, 퇴근 후와 잠자리는 같은 새 저녁 곡이다',()=>{
+ const ctx={document:{getElementById:()=>({hidden:true,className:''}),addEventListener(){}},G:{place:'living',s:{day:1,phase:'morning',minute:460}},Home:{H:{mode:'morning'}}};
+ vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,'src/life-music.js'),'utf8'),ctx);
+ assert.equal(ctx.Music.pick(),'home');
+ ctx.G.s.phase='evening';ctx.Home.H.mode='evening';assert.equal(ctx.Music.pick(),'evening');
+ ctx.Home.H.mode='night';ctx.G.place='bedroom';assert.equal(ctx.Music.pick(),'evening');
+ ctx.G.s.phase='weekend';ctx.Home.H.mode='weekend';ctx.G.s.minute=800;assert.equal(ctx.Music.pick(),'home');
+ ctx.G.s.minute=1200;assert.equal(ctx.Music.pick(),'evening');
+ ctx.G.pro={active:true};assert.equal(ctx.Music.pick(),'prologue');
 });

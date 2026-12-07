@@ -40,12 +40,20 @@ const remoteIndex=process.argv.indexOf('--url'),remote=remoteIndex>=0?process.ar
   await page.evaluate(()=>Game.testStart(()=>{G.s=Dev.simulate('검토','보리','balance',1,'morning');G.pro=null;Home.H.pro=false;Home.enter('living',{mode:'morning'});Game.hudAll(true);}));
   await page.waitForFunction(()=>Music.current()==='home'&&Music.snapshot().position>.3);
   const home=await page.evaluate(()=>Music.snapshot());
-  for(const scene of ['bedroom','pov','train','corridor','map','street','living']){
+  for(const scene of ['bedroom','corridor','street','living']){
    await page.evaluate(place=>Engine.setScene({place}),scene);await page.waitForTimeout(110);
    const s=await page.evaluate(()=>Music.snapshot());assert.equal(s.track,'home');assert(s.position>=home.position);
   }
-  await page.evaluate(()=>Home.enter('living',{mode:'night'}));await page.waitForTimeout(160);
-  assert.equal(await page.evaluate(()=>Music.current()),'home');
+  await page.evaluate(()=>Engine.setScene({place:'train'}));
+  await page.waitForFunction(()=>Music.snapshot().train&&Music.snapshot().trainPosition>.1&&Music.snapshot().active.length===0);
+  assert.equal(await page.evaluate(()=>Music.current()),null);
+  await page.evaluate(()=>Engine.setScene({place:'map'}));await page.waitForFunction(()=>Music.current()==='map'&&Music.snapshot().position>.1);
+  assert.equal(await page.evaluate(()=>Music.snapshot().train),false);
+  await page.evaluate(()=>{G.s.phase='evening';G.s.minute=1140;Home.enter('living',{mode:'evening'});});
+  await page.waitForFunction(()=>Music.current()==='evening'&&Music.snapshot().position>.2);
+  const evening=await page.evaluate(()=>Music.snapshot().position);
+  await page.evaluate(()=>Home.enter('bedroom',{mode:'night'}));await page.waitForTimeout(160);
+  assert.equal(await page.evaluate(()=>Music.current()),'evening');
   await page.locator('#soundButton').click();await page.waitForFunction(()=>Music.snapshot().paused);
   const paused=await page.evaluate(()=>Music.snapshot().position);await page.waitForTimeout(250);assert(Math.abs(await page.evaluate(()=>Music.snapshot().position)-paused)<.03);
   await page.locator('#soundButton').click();await page.waitForFunction(p=>!Music.snapshot().paused&&Music.snapshot().position>p+.1,paused);
@@ -59,14 +67,17 @@ const remoteIndex=process.argv.indexOf('--url'),remote=remoteIndex>=0?process.ar
    await page.evaluate(p=>Engine.setScene({place:p}),place);await page.waitForFunction(t=>Music.current()===t&&!Music.snapshot().paused&&Music.snapshot().position>.1,track);
   }
   await page.waitForTimeout(2700);assert.equal(await page.evaluate(()=>Music.snapshot().active.length),1);
-  await page.evaluate(()=>Home.enter('living',{mode:'evening'}));await page.waitForFunction(p=>Music.current()==='home'&&Music.snapshot().position>p,home.position);
+  await page.evaluate(()=>Home.enter('living',{mode:'evening'}));await page.waitForFunction(p=>Music.current()==='evening'&&Music.snapshot().position>p,evening);
   await page.waitForTimeout(2700);
   const state=await page.evaluate(()=>Music.snapshot());assert.deepEqual(state.errors,[]);assert.equal(state.active.length,1);
   await page.screenshot({path:path.join(output,remote?'v8-live-home.png':'v8-home.png')});
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(150);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:path.join(output,remote?'v8-live-mobile.png':'v8-mobile.png')});
-  await page.goto(new URL('listen/',base).href,{waitUntil:'networkidle'});assert.equal(await page.locator('.track').count(),9);
-  for(let i=0;i<9;i++){await page.locator('.track-play').nth(i).click();await page.waitForFunction(()=>!document.querySelector('#main-audio').paused&&document.querySelector('#main-audio').currentTime>.1);await page.locator('#main-audio').evaluate(a=>a.pause());}
+  await page.goto(new URL('listen/',base).href,{waitUntil:'networkidle'});assert.equal(await page.locator('.track').count(),10);
+  for(let i=0;i<10;i++){await page.locator('.track-play').nth(i).click();await page.waitForFunction(()=>!document.querySelector('#main-audio').paused&&document.querySelector('#main-audio').currentTime>.1);await page.locator('#main-audio').evaluate(a=>a.pause());}
+  await page.locator('.track-play').first().click();await page.waitForFunction(()=>!document.querySelector('#main-audio').paused);
+  await page.locator('#train-preview').evaluate(a=>a.play());
+  await page.waitForFunction(()=>document.querySelector('#train-preview').currentTime>.1&&document.querySelector('#main-audio').paused);
   if(!remote){
    const offline=await browser.newPage();await offline.goto(pathToFileURL(path.join(root,'dist/downloads/Cat-at-the-Door.html')).href,{waitUntil:'load'});
    await offline.locator('#playerName').click();await offline.waitForFunction(()=>Music.current()==='title'&&Music.snapshot().position>.1);
@@ -76,7 +87,7 @@ const remoteIndex=process.argv.indexOf('--url'),remote=remoteIndex>=0?process.ar
    await offline.close();
   }
   assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
-  const result={base,gameTracks:9,previewTracks:9,effects:4,realPrologueStart:true,rejectionBedroomUsesPrologue:true,sameTrackPreserved:true,muteResume:true,rainOverlay:true,crossfadeRetiresOldTracks:true,mobileNoOverflow:true,offlineEmbedded:!remote,errors,missing};
+  const result={base,gameTracks:10,previewTracks:10,effects:4,realPrologueStart:true,rejectionBedroomUsesPrologue:true,morningEveningSeparated:true,trainAmbienceWithoutMusic:true,mapUsesNeighborhood:true,sameTrackPreserved:true,muteResume:true,rainOverlay:true,crossfadeRetiresOldTracks:true,mobileNoOverflow:true,offlineEmbedded:!remote,errors,missing};
   fs.writeFileSync(path.join(output,remote?'v8-live-check.json':'v8-browser-check.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
  }finally{await browser.close();if(server)await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
